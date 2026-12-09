@@ -68,6 +68,13 @@
       "........................"
     ]
   },
+  "calibration": {
+    "note": "Spec 006 FB-03: Theo hat an den vier Iglus der Was-waere-wenn-Siedlung gemessen (Reihenfolge: zeilenweise von Nordwest). ZWILLI rechnet dieselbe Siedlung mit drei Windstaerken; nur die echte (climate.wind) liegt bei jedem Iglu hoechstens tolerance daneben. Messwerte sind Daten, nicht aus dem Modell gerechnet.",
+    "tilesFrom": "noWind",
+    "winds": [2.0, 5.0, 8.0],
+    "measured": [-16.4, -17.6, -16.8, -17.5],
+    "tolerance": 1.0
+  },
   "whatIf": {
     "noWind": {
       "overrides": { "wind": 2.0 },

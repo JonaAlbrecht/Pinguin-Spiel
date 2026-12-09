@@ -8,7 +8,7 @@ import json
 import random
 from pathlib import Path
 
-from simref import settlement, settlement_pair, settlement_wave
+from simref import settlement, settlement_calibration, settlement_pair, settlement_wave
 from simref.cases import MELT_TWO_PASSES, SINGLE_WALL
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -125,6 +125,19 @@ def main() -> None:
            "last": [round(float(v), 10) for v in history[-1].ravel()]}
     (out / "wave_settlement.json").write_text(json.dumps(doc, indent=1), encoding="utf-8")
     print("wave_settlement: Ende", doc["steps"][-1])
+
+    # Modell abgleichen (Spec 006 FB-03): je Windstärke die gerechneten Iglu-Temperaturen und der Abstand zu Theos Messung.
+    cal = settlement_calibration.load(DATA / "Levels/MG1_Huddle_Settlement.json")
+    preds = settlement_calibration.predict(cal, level, mats)
+    width = len(cal.tiles[0])
+    doc = {"case": "calibration_settlement", "tolerance": 1e-6,
+           "cells": [y * width + x for x, y in settlement_calibration.igloo_cells(cal.tiles)],
+           "measured": cal.measured, "fitTolerance": cal.tolerance,
+           "predictions": [{"wind": p.wind, "igloos": [round(v, 10) for v in p.igloos],
+                            "meanDeviation": round(p.mean_deviation, 10), "maxDeviation": round(p.max_deviation, 10),
+                            "fits": p.fits} for p in preds]}
+    (out / "calibration_settlement.json").write_text(json.dumps(doc, indent=1), encoding="utf-8")
+    print("calibration_settlement: passt bei Wind", [p.wind for p in preds if p.fits])
 
     # Weitere Minigames bringen eigene Erzeuger mit: simref/golden_<name>.py mit generate(golden_dir, data_dir).
     # So ändern parallele Pakete nicht dieselbe Datei.

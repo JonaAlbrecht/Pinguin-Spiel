@@ -99,6 +99,8 @@ namespace SFE.SimCore.Thermal
         public SettlementPairLesson PairLesson;
         /// <summary>Wärmewelle in Schritt 3 (Block <c>wave</c>); null, wenn er fehlt.</summary>
         public SettlementWaveLesson Wave;
+        /// <summary>„Modell abgleichen“ mit Theos Messung (Block <c>calibration</c>, Spec 006 FB-03); null, wenn er fehlt.</summary>
+        public SettlementCalibrationLesson Calibration;
 
         public static SettlementLevel FromJson(string json)
         {
@@ -133,6 +135,7 @@ namespace SFE.SimCore.Thermal
                 WhatIf = ReadWhatIf(o),
                 PairLesson = SettlementPairLesson.FromLevel(o, climate.Num("airTemp")),
                 Wave = SettlementWaveLesson.FromLevel(o),
+                Calibration = SettlementCalibrationLesson.FromLevel(o),
             };
         }
 
