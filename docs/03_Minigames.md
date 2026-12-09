@@ -35,6 +35,13 @@ Pro Minigame ist **eine** Phase der Schwerpunkt (ausführlich spielbar). Die and
 
 **Regeln für alle Minigames:** kein Zeitdruck, kein Scheitern ohne Ausweg (nach 2 Fehlversuchen gibt Frieda einen Tipp, nach 3 eine Lösungshilfe), nur Maus/Touch, Ergebnis immer als Ampel + Sterne statt Zahlenkolonnen.
 
+**Nach dem Interview mit Stefan (Dez. 2026, [09_Nutzer-Interviews.md](09_Nutzer-Interviews.md), Spec 006 – geplant):**
+- **Phasenleiste + ein Ziel:** Oben die sechs Schritte (erledigt ✓ / jetzt / später), darunter genau ein Ziel in einem Satz. Jeder erledigte Schritt: Häkchen + Ton (M5).
+- **Erst tun, dann erklären:** höchstens 3 Sprechblasen am Stück; Erklärung nach der Handlung (M6, docs/00 Regel 8).
+- **Klaras Kostenbuch:** je Minigame eine Zeile „im Computer geändert“ ↔ „nach dem Bau umgebaut“ (Kalles Versuch). Im Hub die Summe über alle Minigames (M4).
+- **Erkenntnis nach den Sternen:** ZWILLI nennt eine Sache, nach der der Spieler nicht gefragt hat – Simulation ist mehr als Ja/Nein (M8).
+- **Freies Ausprobieren nach ★:** weitere Varianten ohne Rundenlimit, Bestwert bleibt (M9).
+
 ---
 
 ## MG1 – Huddle (Wärme) — *Vertical Slice*
@@ -60,6 +67,11 @@ Die Siedlung ist ein Raster aus Feldern auf dem Eis. Bausteine: **Iglu**, **Indu
 4. **Der Computer probiert's aus:** Ein Wärmebild legt sich über die Siedlung. Blau = zu kalt, grün = gemütlich, rot = schmilzt. Zu warme Iglus sacken sichtbar zusammen – mit Pfütze.
 5. **Besser machen (Schwerpunkt) – „Der Gleichgewichtspunkt“:** 3 Runden. Strom-Budget für Laternen. Iglus, Laternen und Schneewälle verschieben, neu simulieren. Ziel: **möglichst viele Iglus**, die gemütlich sind und nicht schmelzen.
 6. **So macht's Siemens:** Wärmebild der Siedlung neben dem Wärmebild eines echten Schaltschranks.
+
+**Geplant nach dem Interview mit Stefan (Spec 006):**
+- **ZWILLIS Modell entsteht (M2):** Eine kleine Anzeige „Modell der Siedlung“ füllt sich in Schritt 1–3 (Was ist wichtig ✓ · Regel ✓ · Zusammenhänge ✓); ZWILLI flackert dabei weniger. Danach: „Modell fertig – das Lernen war Arbeit, jetzt rechne ich jede Siedlung in Sekunden.“ In Schritt 5 zählt die Anzeige „Varianten ausprobiert: n“, Klara: „Die erste Rechnung war teuer. Jede weitere kostet fast nichts.“
+- **Modell abgleichen mit Theo (M3), nach Schritt 4:** Theo hat bei Kalle gemessen. ZWILLI rechnet Kalles Siedlung mit drei Windstärken (Kärtchen: schwach, mittel, stark). Der Spieler wählt; neben jedem Iglu stehen Theos Messung und ZWILLIS Rechnung. Nur „stark“ passt fast. Aha: „Der Computer rechnet nur so gut, wie die Werte, die man ihm gibt. Darum vergleicht man mit einer Messung.“ Notizbuch: „Modell abgleichen“ (unter der Haube: Kalibrierung, Validierung). Die Iglus im Abgleich sind Kalles, nicht die Lösung aus Schritt 5 (Learning 5 der Retro).
+- **Kostenbuch (M4):** Kalles geschmolzene Iglus stehen als Umbau im Kostenbuch („drei Tage Bauzeit je Iglu“), jede Runde in Schritt 5 als „im Computer geändert: fast nichts“.
 
 **Optional, später – zweite Simulationsrunde mit Hügeln (Wunsch von Jona, 18.10.2026):** Die Schneewälle bleiben wie sie sind. In einer zusätzlichen, freiwilligen Runde liegen feste Hügel/Berge im Gelände, die man nicht bebauen und nicht verschieben kann. Wer plant, nutzt ihren Windschatten. Modellidee: Windschatten wächst mit der Höhe (kleiner Hügel ≈ 3 Felder, Berg ≈ 6), Rechnung bleibt linear. Bezug zum Schaltschrank: Gehäuse und Lüftung sind vorgegeben, man ordnet die Bauteile geschickt an. Noch nicht umgesetzt.
 
@@ -106,6 +118,7 @@ Mission: Werde Chefingenieur:in des Polar-Express. Forme Frontpartie und Konture
 5. **Besser machen (Schwerpunkt):** Spieler formt die Zugnase mit Ziehpunkten und glättet die Wagen-Übergänge. Zielkonflikt: Eine lange, spitze Nase ist windschnittiger, nimmt aber Platz für Passagiere weg. 3 Runden, danach fährt der Zug: Fahrzeit zur Küste und Anzahl Passagiere werden angezeigt (Ampel + Sterne).
 6. **So macht's Siemens:** Strömungsbild des Polar-Express neben dem Strömungsbild eines echten Hochgeschwindigkeitszugs.
 
+- **Geplant (Spec 006, M11, erst nach Spieltest):** In Schritt 3 zeigt „grob“ einen Wirbel an der falschen Stelle. Die Rechnung läuft durch, das Bild sieht plausibel aus – und stimmt trotzdem nicht. Ergänzt den Abgleich aus MG1 um die rechnerische Seite („Rechnen ist nicht dasselbe wie richtig rechnen“).
 - **Bewertung:** ★ Küste erreicht in Ziel-Fahrzeit, ★★ dabei genug Plätze für alle Passagiere, ★★★ Bestzeit-Bereich („windschnittig geplant“).
 - **Das kannst du jetzt erzählen:** „Bevor ein Zug gebaut wird, lässt man im Computer Luft um ihn strömen. So wird er windschnittig, schneller und braucht weniger Energie – ohne teure Tests im Windkanal.“
 
@@ -149,6 +162,7 @@ Gleicher LBM-Kern wie MG2, ergänzt um Temperatur als mitgeführte Größe (Adve
 6. **Besser machen:** Mit Budget den Engpass finden und beheben.
 7. **So macht's Siemens:** Die Fabrik des Spielers neben dem Digitalen Zwilling einer echten Fertigungslinie.
 
+- **Geplant (Spec 006, M7, erst nach Spieltest) – „Planen vor dem Bauen“:** Solange die Fabrik nur auf ZWILLIS Bildschirm steht, kostet Umstellen nichts. Mit dem Knopf „Halle bauen“ werden die Stationen fest; jede spätere Änderung kostet Umbau-Budget und einen Tag Stillstand, und Wände lassen sich nicht mehr verschieben. Klara trägt beides ins Kostenbuch ein. Kalles Wendepunkt: „Hätte ich nur vorher gerechnet – jetzt steht die Halle schon.“
 - **Bewertung:** ★ Sushi im Schnitt pünktlich, ★★ kaum verdorbener Fisch, ★★★ **auch an schlechten Tagen** pünktlich („robust geplant“).
 - **Das kannst du jetzt erzählen:** „Bevor eine Fabrik gebaut oder umgebaut wird, lässt man sie im Computer laufen. So findet man Engpässe früh und spart teure Umbauten.“
 

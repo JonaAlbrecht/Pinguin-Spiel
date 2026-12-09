@@ -48,10 +48,13 @@ Der frühere Entwurf hatte die Antarktis zu einem kurzen Prolog gemacht und das 
 | 02 | **Kleine Open World** mit eingebetteten Minigames | Hub = Eisscholle mit drei Orten: Huddle-Platz/Siedlung, Gleis zur Küste, Fischfabrik |
 | 03 | **Setting** | Antarktische Kolonie im Aufbruch: Eis und Schnee, erste Werkzeuge, erstes Stromnetz, Industrie-Laternen, ein Zug über das Packeis |
 | 04 | **Ästhetik** | Realistisch beleuchtet (seit 19.10.2026, ADR-27): physikalisches Licht, Himmel, Dunst, glaubwürdige Oberflächen; die Figuren bleiben freundliche, vereinfachte Pinguine. Regeln: [07_Stilregeln.md](07_Stilregeln.md). Vorher: Stylized mit Toon-Shading |
-| 05 | **Erst simulieren, dann bauen** | Jede Mission zeigt: „einfach ausprobieren“ (Kalle Klotz) scheitert sichtbar und lustig, „vorher simulieren“ (Spieler) funktioniert |
+| 05 | **Erst simulieren, dann bauen** | Jede Mission zeigt: „einfach ausprobieren“ (Kalle Klotz) scheitert sichtbar und lustig, „vorher simulieren“ (Spieler) funktioniert. Seit dem Interview mit Stefan (docs/09) auch: **Je später die Änderung, desto teurer** – Klaras Kostenbuch stellt Änderung im Computer und Umbau nach dem Bau gegenüber |
 | 06 | **Die Simulation ist das Spielzeug** | Wärmebild, Strömungslinien und Warteschlangen sind die eigentliche Spielfläche |
 | 07 | **Für Nicht-Techniker gebaut** | Keine Formeln, keine Abkürzungen, kein Zeitdruck. Ergebnisse als Farben, Ampeln und Sterne. Modus „Blick unter die Haube“ ist optional |
 | 08 | **Jedes Minigame ein Siemens-Geschäft** | Danach: „So macht's Siemens“ mit echtem Beispiel, Kundennutzen und einem Satz zum Mitnehmen |
+| 09 | **Kleine Schritte, sichtbarer Fortschritt** (docs/09, L4) | Wie in einem Aufbauspiel: ein Ziel zur Zeit, Phasenleiste mit Häkchen, oft kleine Erfolge, die Siedlung wächst. Schwierigkeit steigt langsam von MG1 zu MG3 |
+| 10 | **Ausprobieren vor Erklären** (docs/09, L5) | Der Spieler entscheidet und experimentiert; Frieda erklärt danach, was passiert ist. Höchstens 3 Sprechblasen am Stück |
+| 11 | **Der Computer ist kein Orakel** (docs/09, L1, L2) | Das Modell wird sichtbar aufgebaut (Mühe am Anfang), mit Messungen abgeglichen und dann immer wieder genutzt (jede Variante fast umsonst) |
 
 ---
 
@@ -77,6 +80,14 @@ Jedes Minigame hat eine Schwerpunkt-Phase:
 
 Botschaft für Nicht-Techniker: *Wer Simulation einmal verstanden hat, erkennt sie überall – darum setzt Siemens sie in so vielen Branchen ein.*
 
+**Drei Botschaften aus der Praxis (Interview mit Stefan, docs/09):** Jedes Minigame trägt mindestens eine davon im eigenen Tun, nicht im Text.
+
+| Botschaft | MG1 Huddle | MG2 Polar-Express | MG3 Fischfabrik |
+|---|---|---|---|
+| **Der Computer rechnet nur so gut wie seine Werte** (LZ5) | Theo misst nach, Spieler gleicht die Windstärke ab | grobes Raster zeigt Wirbel an der falschen Stelle | ein einziger Testtag täuscht |
+| **Einmal Modell bauen, oft nutzen** (LZ4) | Schritte 1–3 bauen ZWILLIS Modell, Schritt 5 zählt Varianten | dieselbe Rechnung für jede neue Zugnase | „10 Tage simulieren“ in Sekunden |
+| **Früh simulieren spart** (LZ6) | Kalles Umbau im Kostenbuch | Windkanal-Modell vs. Rechnung | Umstellen vor „Halle bauen“ kostet nichts, danach Umbau |
+
 ---
 
 ## 5. Spielablauf (Core Loop)
@@ -91,6 +102,7 @@ Botschaft für Nicht-Techniker: *Wer Simulation einmal verstanden hat, erkennt s
  │   Fabrik)                                                  │
  └────────────────────────────────────────────────────────────┘
         Optimierungs-Loop: Minigame erneut spielen → Bestwert
+        Nach ★: freies Ausprobieren ohne Rundenlimit (docs/09 M9)
 ```
 
 - **Session-Länge:** ein Minigame ≤ 10 Min., ganzes Kernspiel ca. 30–40 Min. – passt in eine Mittagspause oder ein Lern-Event.
@@ -105,6 +117,7 @@ Botschaft für Nicht-Techniker: *Wer Simulation einmal verstanden hat, erkennt s
 |---|---|---|
 | **Vertical Slice** | Hub-Ausschnitt (Huddle-Platz), **MG1 Huddle** komplett (mit Rechenschritt-Tafel in Schritt 2), 1 Transfer-Screen, Hub-Dialoge | Kleinster vollständiger Ausschnitt; zeigt alle didaktischen Phasen; nutzt den Wärme-Kern, der schon spezifiziert ist |
 | **Release 1 – Kernspiel** | + **MG2 Polar-Express**, + **MG3 Fischfabrik**, ganze Story, Epilog | Alle Ideen der Kolleg:innen spielbar; drei Siemens-Geschäftsfelder |
+| **Zwischenschritt v0.3 (Dez. 2026)** | Spieltest mit der Zielgruppe, danach die kleinen Maßnahmen aus dem Interview (docs/09 M1–M6, Spec 006) | Interview mit Stefan, L6: früh testen, in kleinen Schritten erweitern statt weiter Konzept und Umfang aufzubauen |
 | **Release 2 – Erweiterung (optional)** | Die Siedlung wächst zur Smart City **Pingopolis** | Vollständig ausgearbeitet in [05_Erweiterung_Pingopolis_SmartCity.md](05_Erweiterung_Pingopolis_SmartCity.md); wird erst nach Release 1 priorisiert |
 
 ---
@@ -114,8 +127,10 @@ Botschaft für Nicht-Techniker: *Wer Simulation einmal verstanden hat, erkennt s
 | # | Frage | Optionen | Empfehlung |
 |---|---|---|---|
 | 1 | **MG2: Schlitten/Zug oder Fischfang/Schaltschrank-Kühlung?** | A) Polar-Express → Siemens Mobility (Velaro Novo). B) Kühlluft im Schaltschrank → Simcenter Flotherm | **A als Hauptvariante** (die Kolleg:innen haben sie schon ausformuliert, und sie bringt ein drittes Geschäftsfeld). B als optionales Bonus-Level, weil es MG1 (Schaltschrank-Wärme) gut fortsetzt. Beide nutzen denselben Strömungs-Kern |
-| 2 | **Gibt es ein Minigame 3?** | Auf der Loop-Seite fehlt Nummer 3 | Kolleg:innen fragen. Kandidaten aus dem Pingopolis-Fundus: Netz-Balance (Stromnetz der Siedlung) oder Brücke über eine Eisspalte |
+| 2 | **Gibt es ein Minigame 3?** | Auf der Loop-Seite fehlt Nummer 3 | Kolleg:innen fragen. Kandidaten aus dem Pingopolis-Fundus: Netz-Balance (Stromnetz der Siedlung) oder Brücke über eine Eisspalte. **Zurückgestellt bis nach dem Spieltest** (docs/09: erst testen, dann erweitern) |
 | 3 | **Produktzuordnung** | SIMARIS therm, Simcenter 3D, Simcenter Flotherm, Velaro Novo, Tecnomatix Plant Simulation | Mit den Fachbereichen bestätigen (Pflicht vor jedem Transfer-Screen) |
+| 4 | **Serien (Streaks)?** | A) keine. B) Serie richtiger Antworten in „Kurz nachgedacht“ und Sterne-Serie über die Minigames. C) Tages-Serie | **B**, nur als Bonus ohne Verlust. C widerspricht „kein Zeitdruck, jederzeit unterbrechbar“ (docs/00). Erst nach dem Spieltest entscheiden (docs/09 M10) |
+| 5 | **Planen vor dem Bauen in MG3?** | Ab „Halle bauen“ kostet jede Änderung Umbau-Budget | Lernwert hoch (LZ6), Aufwand mittel; nach dem Spieltest entscheiden (docs/09 M7) |
 
 ---
 
@@ -129,3 +144,4 @@ Botschaft für Nicht-Techniker: *Wer Simulation einmal verstanden hat, erkennt s
 | [03_Minigames.md](03_Minigames.md) | Die drei Kern-Minigames inkl. Simulationsmodell, Spielablauf, Transfer |
 | [04_Technische_Spezifikation.md](04_Technische_Spezifikation.md) | Architektur, Unity/Blender-Pipeline, Full-Code-Workflow, Tests, Hosting |
 | [05_Erweiterung_Pingopolis_SmartCity.md](05_Erweiterung_Pingopolis_SmartCity.md) | **Spätere Erweiterung:** Smart City Pingopolis (Konzept, Story, 8 Minigames) |
+| [09_Nutzer-Interviews.md](09_Nutzer-Interviews.md) | Interviews (zuerst Stefan, Dez. 2026): Learnings, Abgleich mit dem Spiel, Maßnahmen |

@@ -245,3 +245,19 @@ Meer), Gleis mit Prellbock vor dem Hub (das Gleis soll sichtbar in die Ferne fü
 und Splatmaps, schwer für WebGL, nicht über `Palette`/`ArtStyle` steuerbar), ein gemaltes Berg-Panorama im Himmel (fremde
 Textur, keine Tiefe, ADR-16/27), Fels als eigenes Teilmesh je Dreieck (harte Dreiecksstufen), Hub-Kamera flacher stellen,
 damit die Berge im Bild sind (ändert das Spielgefühl – Frage an Jona).
+
+## 2026-12-09 – Interview mit Stefan (Simulation for Everyone | ST@ND)
+
+**ADR-32 Interview-Learnings als Leitplanke, erst testen, dann bauen.** Sechs Learnings (docs/09): Simulation ist mehr
+als Knöpfchendrücken (L1), hoher Anfangsaufwand und günstige Varianten (L2), Frontloading (L3), sichtbarer Fortschritt
+(L4), Learning by Doing (L5), iterativ statt perfekt (L6). Eingearbeitet: docs/00 erweitert Lernziel 4 (Modell einmal
+bauen, oft nutzen) und 5 (Rechnung nur so gut wie die Werte, Abgleich mit Messung), neues **Lernziel 6 (früh
+simulieren spart)**, Sprachregeln 8 (höchstens 3 Sprechblasen, erst tun, dann erklären) und 9 (ein Ziel zur Zeit),
+drei neue Abnahme-Kriterien; docs/01 Säulen 09–11, Botschaften-Tabelle je Minigame, offene Entscheidungen 4 (Serien)
+und 5 (MG3 Planen vor dem Bauen); docs/02 neue Aufgaben für Theo (Modell abgleichen), Klara (Kostenbuch), ZWILLI
+(Modell fertig, Varianten zählen), Kalle (Umbau kostet); docs/03 geplante Elemente je Minigame; Spec 006 als Entwurf.
+Reihenfolge nach L6: **zuerst Spieltest** von v0.2 + MG2 + MG3 mit der Zielgruppe (FB-01), dann Paket A (kleine
+Änderungen in MG1 und an allen Dialogen), B und C erst nach dem Spieltest. Kein neues Minigame vor dem Spieltest.
+Verworfen: Tages-Serien (widersprechen „kein Zeitdruck, jederzeit unterbrechbar“), die Wörter „Kalibrierung“ und
+„Validierung“ im Standardspiel (im Spiel „Modell abgleichen“, „nachmessen“; Fachwort nur unter der Haube), Frontloading
+als Erklärtext im Transfer statt als Spielmechanik (L5), ein eigenes Frontloading-Minigame (L6, Umfang).

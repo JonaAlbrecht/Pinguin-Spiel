@@ -28,12 +28,13 @@ Nach dem Spiel können Spielende …
 1. **in eigenen Worten erklären, was eine Simulation ist:** „Man baut die Wirklichkeit im Computer nach und probiert dort aus, bevor man echt baut.“
 2. **erklären, was ein Digitaler Zwilling ist** und warum er für Siemens-Kunden wertvoll ist.
 3. **mindestens drei Siemens-Geschäftsfelder nennen, in denen Simulation eingesetzt wird**, mit je einem Beispiel.
-4. **den Nutzen in Business-Sprache benennen:** schneller entwickeln, weniger Prototypen, weniger Risiko, weniger Energie/CO₂, bessere Planung.
-5. **die Grenzen kennen:** Ein Modell ist eine Vereinfachung; Ergebnisse muss man prüfen und interpretieren.
+4. **den Nutzen in Business-Sprache benennen:** schneller entwickeln, weniger Prototypen, weniger Risiko, weniger Energie/CO₂, bessere Planung. Dazu gehört: **Ein Modell zu bauen kostet am Anfang Mühe – danach ist jede weitere Variante fast umsonst**, und die Simulation zeigt mehr als „geht / geht nicht“ (Interview Stefan, L2).
+5. **die Grenzen kennen:** Ein Modell ist eine Vereinfachung; Ergebnisse muss man prüfen und interpretieren. **Der Computer rechnet nur so gut wie die Annahmen und Werte, die man ihm gibt** – darum vergleicht man die Rechnung mit einer Messung und gleicht das Modell ab (Interview Stefan, L1).
+6. **erklären, warum man früh simuliert:** Je später im Projekt man etwas ändert, desto teurer wird es und desto weniger kann man noch ändern. Wer simuliert, bevor gebaut wird, spart sich teure Umbauten (Frontloading, Interview Stefan, L3).
 
 Nicht-Ziel: selbst rechnen können oder Fachbegriffe wie „Steifigkeitsmatrix“ beherrschen.
 
-**Messung:** 5 kurze Fragen vor und nach dem Spiel (anonym, optional), z. B. „Wofür braucht man einen Digitalen Zwilling?“
+**Messung:** 6 kurze Fragen (eine je Lernziel) vor und nach dem Spiel (anonym, optional), z. B. „Wofür braucht man einen Digitalen Zwilling?“
 
 ---
 
@@ -97,6 +98,8 @@ Beispiel Fischfabrik:
 5. **Du-Ansprache**, freundlich, nie belehrend. Fehler sind lustig, nie peinlich.
 6. **Keine Abkürzungen ohne Erklärung** (auch nicht CFD, FEM, DES, CBTC) – im Standardmodus werden sie gar nicht gezeigt.
 7. **Ehrlich vereinfachen:** Frieda sagt offen „Das ist stark vereinfacht – echte Simulationen bei Siemens sind viel genauer.“
+8. **Erst tun, dann erklären.** Höchstens **3 Sprechblasen** hintereinander, dann handelt der Spieler wieder. Erklärungen kommen nach der Handlung („Was ist da gerade passiert?“), nicht als Vortrag davor (Interview Stefan, L5).
+9. **Ein Ziel zur Zeit, kleine Erfolge oft.** Im Bild steht immer genau ein aktuelles Ziel in einem Satz; jeder erledigte Schritt gibt ein sichtbares Erfolgssignal. Keine langen Strecken ohne Fortschritt (Interview Stefan, L4).
 
 ### Didaktische Schritte in Alltagssprache
 | Fachlicher Schritt (intern) | Name im Spiel | Leitfrage für Spielende |
@@ -116,4 +119,6 @@ Beispiel Fischfabrik:
 - [ ] Sie kann danach den „Das kannst du jetzt erzählen“-Satz sinngemäß wiedergeben.
 - [ ] Sie kann das zugehörige Siemens-Geschäftsfeld benennen.
 - [ ] Kein Text im Standardmodus enthält Formeln oder unerklärte Abkürzungen.
+- [ ] Kein Dialog hat mehr als 3 Sprechblasen am Stück; spätestens alle 2 Minuten sieht der Spieler einen Fortschritt (Häkchen, Stern, wachsende Siedlung).
+- [ ] Das Minigame zeigt mindestens eine der drei Interview-Botschaften im eigenen Tun: Modell prüfen (LZ5), Modell einmal bauen und oft nutzen (LZ4), früh simulieren (LZ6) – siehe [09_Nutzer-Interviews.md](09_Nutzer-Interviews.md).
 - [ ] Siemens-Inhalte (Produkte, Bilder, Zahlen, Kunden) sind fachlich bestätigt und freigegeben.

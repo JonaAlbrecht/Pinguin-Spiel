@@ -98,6 +98,14 @@ Freispiel: alle Minigames im Optimierungsmodus mit Bestwerten.
 jedem Schritt stabiler wird. In Schritt 4 stellt er sich als Digitaler Zwilling vor („der Zwilling eurer Siedlung – nur im Computer“).
 **Kalle** bleibt in MG1 Rivale („vielleicht rechne ich vorher“); sein Wendepunkt bleibt für Akt 3.
 
+### Neue Aufgaben nach dem Interview mit Stefan (Dez. 2026, Vorschlag, siehe [09_Nutzer-Interviews.md](09_Nutzer-Interviews.md), Spec 006)
+| Figur | Neue Aufgabe | Learning |
+|---|---|---|
+| **Theo Thermo** | misst nicht nur nach, sondern lässt den Spieler **das Modell abgleichen**: „Mit welchem Wind hat ZWILLI gerechnet? Probier's – bis Rechnung und Messung zusammenpassen.“ | L1 |
+| **Klara Krill** | führt das **Kostenbuch „Je später, desto teurer“**: Änderung im Computer ↔ Umbau nach dem Bau, über alle Minigames. Neuer Satz: „Am Plan radieren kostet einen Bleistift. Am fertigen Iglu kostet es drei Tage.“ | L3 |
+| **ZWILLI** | sagt, wann sein **Modell fertig** ist, und zählt danach die ausprobierten Varianten: „Das Lernen war Arbeit. Jetzt rechne ich jede neue Siedlung in Sekunden.“ Nach den Sternen nennt er eine Erkenntnis, nach der niemand gefragt hat. | L2 |
+| **Kalle Klotz** | Sein Scheitern bekommt einen Preis: Klara schreibt Kalles Umbau ins Kostenbuch. In Akt 3 sagt er beim Wendepunkt: „Hätte ich nur vorher gerechnet – jetzt steht die Halle schon.“ | L3 |
+
 ---
 
 ## 4. Ton & Dialog-Richtlinien
