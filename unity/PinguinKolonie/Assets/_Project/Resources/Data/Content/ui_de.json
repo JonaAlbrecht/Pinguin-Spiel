@@ -102,6 +102,9 @@
   "insightToastWalls": "ZWILLI: Ohne deine Wälle wären die Iglus {0:0.0} Grad kälter.",
   "insightToastLanterns": "ZWILLI: Eine Laterne bringt deinen Iglus im Schnitt {0:0.0} Grad.",
   "insightFactory": "ZWILLI hat mitgezählt: {0} arbeitet {1:0}% der Schicht, {2} wartet {3:0}% der Zeit. Dort lohnt sich Hilfe am meisten.",
+  "streakRecall": "Serie: {0} richtige Antworten hintereinander!",
+  "streakStars": "Sterne-Serie: {0} Minigames hintereinander mit Stern. Zusammen {1} Sterne gesammelt.",
+  "streakNotebook": "Serien: bis zu {0} richtige Antworten hintereinander. {1} Sterne in {2} Minigames.",
   "freePlayHint": "Geschafft! Jetzt darfst du frei ausprobieren: Ändere etwas und rechne noch einmal. Das kostet nichts.",
 
   "toolIgloo": "Iglu  {0}/{1}",

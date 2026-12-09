@@ -125,7 +125,7 @@ namespace SFE.Game
                 var feedback = UIKit.Label(page.transform, ui.Ui("recallHint"), 24, Palette.TextMuted, TextAnchor.MiddleCenter, FontStyle.Italic);
                 UIKit.Place(feedback.rectTransform, 0, 0, 1, 0, 40, 30, 40, -110);
 
-                bool right = false;
+                bool right = false, missed = false;
                 var options = question.Arr("options");
                 var buttons = new List<Button>();
                 for (int i = 0; i < options.Count; i++)
@@ -142,11 +142,16 @@ namespace SFE.Game
                             b.GetComponent<Image>().color = Palette.Good;
                             Sfx.Play(Sfx.Sound.Success, 0.5f);
                             right = true;
+                            // Spec 006 FB-12: Serie richtiger Antworten – nur Bonus, eine falsche Antwort nimmt nichts weg.
+                            root.State.Streaks.RecordRecall(!missed);
+                            if (root.State.Streaks.RecallRun >= 2)
+                                feedback.text += "\n" + ui.Ui("streakRecall", root.State.Streaks.RecallRun);
                         }
                         else
                         {
                             b.GetComponent<Image>().color = Palette.ButtonOff;
                             b.interactable = false;
+                            missed = true;
                             Sfx.Play(Sfx.Sound.Wrong, 0.5f);
                         }
                     }, Palette.ButtonAlt, 26);

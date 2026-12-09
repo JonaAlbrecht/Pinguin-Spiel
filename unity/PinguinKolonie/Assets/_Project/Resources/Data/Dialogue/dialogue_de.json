@@ -626,6 +626,19 @@
       ]
     },
     {
+      "id": "hub_klara_costbook",
+      "lines": [
+        {
+          "speaker": "klara",
+          "text": "In meinem Kostenbuch steht: {0}-mal im Computer gerechnet. Das hat fast nichts gekostet."
+        },
+        {
+          "speaker": "klara",
+          "text": "Umbauten in echt: {1} Tage. Je später man etwas ändert, desto teurer wird es."
+        }
+      ]
+    },
+    {
       "id": "hub_klara",
       "lines": [
         {

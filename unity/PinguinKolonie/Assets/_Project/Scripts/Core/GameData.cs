@@ -177,5 +177,7 @@ namespace SFE.Game
         public string Takeaway;
         /// <summary>Klaras Kostenbuch „Je später, desto teurer“ über alle Minigames (Spec 006 FB-05).</summary>
         public readonly SFE.SimCore.CostBook CostBook = new SFE.SimCore.CostBook();
+        /// <summary>Serien als Bonus ohne Verlust (Spec 006 FB-12).</summary>
+        public readonly SFE.SimCore.Streaks Streaks = new SFE.SimCore.Streaks();
     }
 }

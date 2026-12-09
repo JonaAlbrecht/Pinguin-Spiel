@@ -132,12 +132,13 @@ namespace SFE.Game
             Hud.ShowPhases(-1);
             UpdateMapCards();
             State.Takeaway = GameData.Loc(Data.TransferCard["takeaway"]);
+            State.Streaks.RecordMinigame("mg1", Mathf.Max(0, State.Mg1BestStars));
 
             _hub.Enter();
             _hub.ShowSettlement(State.Mg1BestLayout, State.Mg1BestResult, State.Mg1BestFinalRows);
             _hub.SetIdleNode("grete", "hub_after_grete");
             _hub.SetIdleNode("kalle", "hub_after_kalle");
-            yield return Hud.FadeIn();
+            yield return AfterMinigame();
         }
 
         private IEnumerator PlayPolarExpress()
@@ -150,10 +151,11 @@ namespace SFE.Game
             Hud.ShowPhases(-1);
             UpdateMapCards();
             State.Takeaway = PolarExpressTransfer.Takeaway();
+            State.Streaks.RecordMinigame("mg2", Mathf.Max(0, Mg2Progress.Of(State).BestStars));
 
             _hub.Enter();
             _hub.SetIdleNode("tilda", "hub_tilda_after");
-            yield return Hud.FadeIn();
+            yield return AfterMinigame();
         }
 
         private IEnumerator PlayFishFactory()
@@ -165,8 +167,23 @@ namespace SFE.Game
             UpdateMapCards();
 
             _hub.Enter();
+            State.Streaks.RecordMinigame("mg3", Mathf.Max(0, FishFactoryState.BestStars));
             _hub.SetIdleNode("olaf", "mg3_hub_olaf");
+            yield return AfterMinigame();
+        }
+
+        /// <summary>
+        /// Zurück im Hub: Klara erzählt aus ihrem Kostenbuch (Spec 006 FB-05) und die Sterne-Serie wird gezeigt –
+        /// als Bonus, nie als Strafe (FB-12).
+        /// </summary>
+        private IEnumerator AfterMinigame()
+        {
+            if (State.CostBook.Entries.Count > 0)
+                _hub.SetIdleNode("klara", "hub_klara_costbook",
+                    () => new object[] { State.CostBook.TotalComputerRuns, State.CostBook.TotalRebuildDays });
             yield return Hud.FadeIn();
+            var s = State.Streaks;
+            if (s.StarRun >= 2) Hud.Toast(Data.Ui("streakStars", s.StarRun, s.TotalStars), 5f);
         }
 
         /// <summary>Je fertigem Minigame eine Karte der Siemens-Landkarte (Schaltschrank, Mobility, Fabrik).</summary>

@@ -220,6 +220,10 @@ namespace SFE.Game
                 }
                 sb.AppendLine().Append(_data.Ui("costBookTotal", _state.CostBook.TotalComputerRuns, _state.CostBook.TotalRebuildDays));
             }
+            // Serien als Bonus ohne Verlust (Spec 006 FB-12)
+            var st = _state.Streaks;
+            if (st.RecallBest > 0 || st.MinigamesPlayed > 0)
+                sb.AppendLine().AppendLine().Append(_data.Ui("streakNotebook", st.RecallBest, st.TotalStars, st.MinigamesPlayed));
             var body = UIKit.Label(page.transform, sb.ToString(), 26, Palette.Text, TextAnchor.UpperLeft);
             UIKit.Place(body.rectTransform, 0, 0, 1, 1, 60, 120, 60, 100);
 

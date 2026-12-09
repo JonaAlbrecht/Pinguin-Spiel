@@ -20,6 +20,8 @@ namespace SFE.Game
             public GameObject Marker;
             public Action OnInteract;
             public string IdleNode;
+            /// <summary>Gerechnete Werte für den Idle-Dialog ({0}, {1} …), z. B. Klaras Kostenbuch.</summary>
+            public System.Func<object[]> IdleArgs;
         }
 
         /// <summary>Begehbarer Kreis um die Hub-Mitte: Pip läuft bis 1 m davor (<see cref="KeepOnFloe"/>).</summary>
@@ -333,7 +335,11 @@ namespace SFE.Game
             _npcs[npcId].OnInteract = null;
         }
 
-        public void SetIdleNode(string npcId, string node) => _npcs[npcId].IdleNode = node;
+        public void SetIdleNode(string npcId, string node, System.Func<object[]> args = null)
+        {
+            _npcs[npcId].IdleNode = node;
+            _npcs[npcId].IdleArgs = args;
+        }
 
         /// <summary>Figur ein- oder ausblenden (Tilda und Olaf kommen erst dazu, wenn ihr Minigame dran ist).</summary>
         public void ShowNpc(string npcId, bool visible) => _npcs[npcId].Go.SetActive(visible);
@@ -424,7 +430,7 @@ namespace SFE.Game
             look.y = 0;
             if (look.sqrMagnitude > 0.01f) npc.Go.transform.rotation = Quaternion.LookRotation(look.normalized, Vector3.up);
             if (npc.OnInteract != null) npc.OnInteract();
-            else if (npc.IdleNode != null) StartCoroutine(_root.Hud.Say(npc.IdleNode));
+            else if (npc.IdleNode != null) StartCoroutine(_root.Hud.Say(npc.IdleNode, npc.IdleArgs?.Invoke()));
             else _root.Hud.Toast(_root.Data.Ui("hubNoTask", _root.Data.Speakers[npc.Id].Name), 2.5f);
         }
 
