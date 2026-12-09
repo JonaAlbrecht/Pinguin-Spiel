@@ -715,6 +715,7 @@ namespace SFE.Game
                 yield return _board.Play(sim, 12f, _level.ShiftLength, s => status.text = FishFactoryHall.Status(Data, _level, s));
                 _lastSim = sim;
                 day++;
+                _root.State.CostBook.RecordComputerRun("mg3");
                 captionBox.gameObject.SetActive(true);
                 caption.text = Data.Ui("mg3DayCaption", day, sim.Delivered, sim.Spoiled);
                 Sfx.Play(Sfx.Sound.Ding, 0.5f);
@@ -733,6 +734,7 @@ namespace SFE.Game
                 busy = true;
                 ten.interactable = false;
                 _lastSummary = Replications.Run(config, _level.Seed, _level.Replications);
+                _root.State.CostBook.RecordComputerRun("mg3");
                 var panel = ResultPanel(layer, Data.Ui("mg3BarsTitle"));
                 yield return Bars(panel, _lastSummary, new Vector2(0, 175), 0.18f);
                 var mean = UIKit.Label(panel, Data.Ui("mg3BarsMean", _lastSummary.MeanDelivered, _lastSummary.MaxDelivered, _lastSummary.MinDelivered),
@@ -810,6 +812,7 @@ namespace SFE.Game
             _bottleneck = sim.Result().Bottleneck;
             int stars = Replications.Stars(s, _level);
             _round++;
+            _root.State.CostBook.RecordComputerRun("mg3");
             for (int i = 0; i < stars; i++) { Sfx.Play(Sfx.Sound.Ding, 0.5f); yield return new WaitForSeconds(0.18f); }
             if (stars >= 2) Sfx.Play(Sfx.Sound.Success, 0.5f);
             KeepIfBest(s, stars, planned);

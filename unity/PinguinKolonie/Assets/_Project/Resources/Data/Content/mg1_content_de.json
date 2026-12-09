@@ -3,27 +3,33 @@
   "phases": [
     {
       "id": "modelling",
-      "title": "Was ist wichtig?"
+      "title": "Was ist wichtig?",
+      "goal": "Wähle die Karten, die bestimmen, ob ein Iglu warm wird."
     },
     {
       "id": "equation",
-      "title": "Welche Regel gilt?"
+      "title": "Welche Regel gilt?",
+      "goal": "Leg auf die Waage, was Wärme bringt und was sie wegnimmt."
     },
     {
       "id": "assembly",
-      "title": "Alles hängt zusammen"
+      "title": "Alles hängt zusammen",
+      "goal": "Klick dich durch die Zeitschritte und schau, wie die Wärme wandert."
     },
     {
       "id": "solution",
-      "title": "Der Computer probiert's aus"
+      "title": "Der Computer probiert's aus",
+      "goal": "Lass ZWILLI rechnen und vergleiche mit Theos Messung."
     },
     {
       "id": "optimization",
-      "title": "Besser machen"
+      "title": "Besser machen",
+      "goal": "Bring mindestens zwölf Iglus gemütlich unter, ohne dass eins schmilzt."
     },
     {
       "id": "transfer",
-      "title": "So macht's Siemens"
+      "title": "So macht's Siemens",
+      "goal": "Schau, wo Siemens genau das in echt macht."
     }
   ],
   "cards": [
@@ -89,6 +95,11 @@
   ],
   "scaleWrong": "Hm – bringt das Wärme, oder nimmt es Wärme weg?",
   "glossary": [
+    {
+      "phase": "calibration",
+      "term": "Modell abgleichen",
+      "text": "Man vergleicht die Rechnung mit einer Messung und stellt die Werte im Modell so ein, dass beides zusammenpasst. Erst dann traut man der Vorhersage."
+    },
     {
       "phase": "timestep",
       "term": "Zeitschritt",

@@ -29,6 +29,11 @@ namespace SFE.Game
 
         private readonly Image _phaseBar;
         private readonly List<Text> _phaseLabels = new List<Text>();
+        // Ein Ziel zur Zeit (Spec 006 FB-06, Interview Stefan L4): Satz unter der Phasenleiste
+        private readonly List<string> _phaseGoals = new List<string>();
+        private readonly Image _goalBox;
+        private readonly Text _goalText;
+        private int _activePhase = -1;
         private readonly Image _fade;
 
         private readonly Button _notebookButton;
@@ -56,6 +61,12 @@ namespace SFE.Game
             // Phasenleiste oben
             _phaseBar = UIKit.Panel(Root, Palette.PanelSoft, "PhaseBar");
             UIKit.Place(_phaseBar.rectTransform, 0.05f, 1, 0.95f, 1, 0, -70, 0, 10);
+            _goalBox = UIKit.Panel(Root, Palette.Panel, "PhaseGoal");
+            UIKit.PlaceFixed(_goalBox.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -92), new Vector2(1000, 40));
+            _goalBox.raycastTarget = false;
+            _goalText = UIKit.Label(_goalBox.transform, "", 24, Palette.TextLight, TextAnchor.MiddleCenter);
+            UIKit.Fill(_goalText.rectTransform);
+            _goalBox.gameObject.SetActive(false);
             SetPhaseTitles(data.Mg1Content.Arr("phases"));
             _phaseBar.gameObject.SetActive(false);
 
@@ -194,6 +205,14 @@ namespace SFE.Game
             if (_state.Takeaway != null)
                 sb.AppendLine().AppendLine(_data.Ui("notebookSentence")).Append('„').Append(_state.Takeaway).AppendLine("“");
             sb.AppendLine().Append(_data.Ui("notebookPuddles", _state.Puddles));
+            // Klaras Kostenbuch: im Computer ändern ist fast umsonst, Umbau nach dem Bau kostet Tage (Spec 006 FB-05)
+            if (_state.CostBook.Entries.Count > 0)
+            {
+                sb.AppendLine().AppendLine().Append(_data.Ui("costBookTitle"));
+                foreach (var e in _state.CostBook.Entries)
+                    sb.AppendLine().Append("–  ").Append(_data.Ui("costBookLine", _data.Ui("costBook_" + e.Minigame), e.ComputerRuns, e.RebuildDays));
+                sb.AppendLine().Append(_data.Ui("costBookTotal", _state.CostBook.TotalComputerRuns, _state.CostBook.TotalRebuildDays));
+            }
             var body = UIKit.Label(page.transform, sb.ToString(), 26, Palette.Text, TextAnchor.UpperLeft);
             UIKit.Place(body.rectTransform, 0, 0, 1, 1, 60, 120, 60, 100);
 
@@ -319,18 +338,30 @@ namespace SFE.Game
         {
             foreach (var old in _phaseLabels) Object.Destroy(old.gameObject);
             _phaseLabels.Clear();
+            _phaseGoals.Clear();
+            _activePhase = -1;
             for (int i = 0; i < phases.Count; i++)
             {
                 var p = (Dictionary<string, object>)phases[i];
+                _phaseGoals.Add(p.Has("goal") ? p.Str("goal") : "");
                 var t = UIKit.Label(_phaseBar.transform, (i + 1) + "  " + p.Str("title"), 24, Palette.PhaseTodo);
                 UIKit.Place(t.rectTransform, i / (float)phases.Count, 0, (i + 1) / (float)phases.Count, 1, 6, 0, 6, 0);
                 _phaseLabels.Add(t);
             }
         }
 
+        /// <summary>
+        /// Markiert den aktuellen Schritt. Rückt der Spieler einen Schritt weiter, gibt es ein kurzes Erfolgssignal;
+        /// unter der Leiste steht genau ein Ziel für den aktuellen Schritt (Spec 006 FB-06, docs/00 Regel 9).
+        /// </summary>
         public void ShowPhases(int activeIndex)
         {
             _phaseBar.gameObject.SetActive(activeIndex >= 0);
+            if (activeIndex > _activePhase && _activePhase >= 0) Sfx.Play(Sfx.Sound.Ding, 0.35f);
+            _activePhase = activeIndex;
+            string goal = activeIndex >= 0 && activeIndex < _phaseGoals.Count ? _phaseGoals[activeIndex] : "";
+            _goalText.text = goal;
+            _goalBox.gameObject.SetActive(goal.Length > 0);
             for (int i = 0; i < _phaseLabels.Count; i++)
             {
                 _phaseLabels[i].color = i == activeIndex ? Palette.Selected

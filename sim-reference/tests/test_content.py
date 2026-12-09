@@ -163,3 +163,14 @@ def test_flow_runs_all_three_minigames_in_story_order():
         < flow.index('WaitForTalk("olaf")') < flow.index("PlayFishFactory()") < flow.index("EndScreen(")
     for call in ("TransferScreen.Play(this)", "PolarExpressTransfer.Play(this)", "FishFactoryTransfer.Play(this)"):
         assert call in code
+
+
+def test_every_phase_has_one_short_goal():
+    """Ein Ziel zur Zeit (Spec 006 FB-06, docs/00 Regel 9): Jeder Schritt jedes Minigames hat genau einen Ziel-Satz,
+    der unter die Phasenleiste passt."""
+    for file in sorted((DATA / "Content").glob("mg*_content_de.json")):
+        for phase in json.loads(file.read_text(encoding="utf-8"))["phases"]:
+            goal = phase.get("goal", "")
+            assert goal, f"{file.name}: Schritt {phase['id']} ohne Ziel"
+            assert len(goal) <= 80, f"{file.name}: Ziel zu lang: {goal}"
+            assert goal.count(".") + goal.count("!") + goal.count("?") == 1, f"{file.name}: genau ein Satz: {goal}"

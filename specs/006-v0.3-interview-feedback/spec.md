@@ -1,6 +1,7 @@
 # Spec 006 – v0.3 „Kleiner Kern, früh getestet“ (Interview-Feedback)
 
-> Status: **Entwurf, nicht umgesetzt.** Reihenfolge: erst Spieltest (Abschnitt 4), dann Paket A, dann über B und C entscheiden.
+> Status (09.12.2026): **Paket A umgesetzt bis auf den Spieltest (FB-01) und FB-08** – auf Wunsch von Jona vor dem Spieltest gebaut, damit der Spieltest die neue Fassung prüft. Nicht im Editor gespielt. Paket B und C offen.
+> Umsetzungsstand je Anforderung: Abschnitt 6.
 > Grundlage: Interview mit Stefan → [docs/09_Nutzer-Interviews.md](../../docs/09_Nutzer-Interviews.md) (Learnings L1–L6, Maßnahmen M1–M11).
 > Baut auf Spec 002, 004 und 005 auf; was dort steht, gilt weiter.
 > Prüfart: **auto** (pytest / dotnet test / Lint) oder **manuell** (Editor, Spieltest – mit Schritten).
@@ -30,7 +31,7 @@ Erfolg, erst tun, dann erklären. Umfang bewusst klein (L6): keine neuen Minigam
 |---|---|---|
 | FB-01 | **Spieltest zuerst:** Vor Umsetzung von FB-02 bis FB-08 spielen 3–5 Personen ohne Technik-Hintergrund MG1 bis MG3 (Abschnitt 4). Ergebnisse stehen in `.agency/reviews/`. | manuell |
 | FB-02 | MG1 Schritte 1–3: Eine Anzeige „Modell der Siedlung“ bekommt nach jedem Schritt ein Häkchen. Nach Schritt 3 sagt ZWILLI, dass das Modell fertig ist. In Schritt 5 zeigt sie „Varianten ausprobiert: n“ (jede Simulation zählt, auch die verworfenen). | auto – Zähler im Kern (`SettlementRounds`), Test „jede Simulation zählt“, Mutation „nur beste Runde zählt“ wird rot + manuell |
-| FB-03 | MG1 nach Schritt 4 – **Modell abgleichen:** Kalles Siedlung wird mit drei Windstärken gerechnet (Level-JSON `calibration`: Werte und Theos Messung je Iglu). Nur die passende Stärke liegt bei allen Iglus nah an der Messung; die anderen liegen sichtbar daneben. Begriff „Modell abgleichen“ im Notizbuch; Fachwörter nur unter der Haube. | auto – Python-Referenz `simref/calibration.py`, Golden `calibration_*`, pytest: genau eine Stärke liegt innerhalb der Toleranz; Mutation „Messung = Rechnung mit falschem Wind“ wird rot; Test, dass die Abgleich-Siedlung nicht die Beispiel-Lösung ist + manuell |
+| FB-03 | MG1 nach Schritt 4 – **Modell abgleichen:** Die Was-wäre-wenn-Siedlung (Theo hat dort gemessen; bei Kalle ist alles geschmolzen) wird mit drei Windstärken gerechnet (Level-JSON `calibration`: Werte und Theos Messung je Iglu). Nur die passende Stärke liegt bei allen Iglus nah an der Messung; die anderen liegen sichtbar daneben. Begriff „Modell abgleichen“ im Notizbuch; Fachwörter nur unter der Haube. | auto – Python-Referenz `simref/settlement_calibration.py`, Golden `calibration_settlement`, pytest: genau eine Stärke liegt innerhalb der Toleranz; Mutation „Messung = Rechnung mit falschem Wind“ wird rot; Test, dass die Abgleich-Siedlung nicht die Beispiel-Lösung ist + manuell |
 | FB-04 | Die Aussage „nur so gut wie die Werte“ ist am Modell geprüft: Theos Messung weicht von der Rechnung mit dem richtigen Wind um weniger als die Anzeige-Genauigkeit ab („fast“), von den anderen um mehr als 2 Grad je Iglu im Mittel. | auto – pytest (Retro-Learning 7: jede Erklärung bekommt einen Modell-Test) |
 | FB-05 | **Kostenbuch:** Klara führt je Minigame zwei Zeilen: „im Computer geändert“ (Anzahl Simulationen, Kosten fast null) und „nach dem Bau umgebaut“ (Kalles Versuch, Kosten aus dem Level-JSON, z. B. `rebuildCostPerIgloo`). Der Hub zeigt die Summe über alle gespielten Minigames. Texte in `ui_de.json`, keine Zahlen mit Einheiten. | auto – Summen im Kern getestet + `text_lint` + manuell |
 | FB-06 | **Phasenleiste:** In jedem Minigame stehen oben alle Schritte (erledigt / jetzt / später) und darunter genau ein Ziel-Satz aus `ui_*.json`. Ein erledigter Schritt gibt Häkchen und Ton. | auto – `test_content.py`: jede Phase hat genau einen Ziel-Satz + manuell |
@@ -60,5 +61,21 @@ Erfolg, erst tun, dann erklären. Umfang bewusst klein (L6): keine neuen Minigam
 
 ## 5. Bekannte Grenzen / offen
 
+- Die neuen Elemente (Abgleich, Modell-Anzeige, Kostenbuch, Ziel-Satz) sind **nur kompiliert, nicht gespielt**: Layout, Überlappungen mit dem Hinweis-Balken und Lesbarkeit der Schilder über den Iglus prüft erst der Spieltest.
+- Das Kostenbuch steht im Notizbuch und kommt als Hinweis, wenn Kalles Umbau gebucht wird. Ein eigener Kommentar von Klara im Hub mit den Summen fehlt noch (Hub-Dialoge sind feste Texte).
+
 - MG2 und MG3 sind über `GameRoot` in den Spielablauf eingehängt, laut `.agency/memory/context.md` aber noch nicht mit der Zielgruppe gespielt – der Spieltest ist zugleich ihr erster Praxistest.
-- Kosten im Kostenbuch sind Spielwerte, keine Siemens-Zahlen. Ein echtes Frontloading-Beispiel im Transfer-Screen braucht eine freigegebene Quelle (docs/00 §3, Frage an Stefan in docs/09 §5).
+- Kosten im Kostenbuch sind Spielwerte, keine Siemens-Zahlen (MG1: 3 Tage je geschmolzenem Iglu, MG2: 5 Tage, MG3: 2 Tage – Block `costBook` in den Level-JSON). Ein echtes Frontloading-Beispiel im Transfer-Screen braucht eine freigegebene Quelle (docs/00 §3, Frage an Stefan in docs/09 §5).
+
+## 6. Umsetzungsstand (09.12.2026)
+
+| ID | Stand | Wo |
+|---|---|---|
+| FB-01 | offen – Spieltest nach Abschnitt 4 | – |
+| FB-02 | umgesetzt: Anzeige „ZWILLIS Modell: n von 3 Teilen fertig“ oben links in MG1, nach Schritt 3 Dialog `model_ready` (ZWILLI, Klara), danach „Varianten gerechnet: n“ | Kern `ModelProgress` + `LearningAidsTests`; `SettlementMinigame.ModelPartDone` |
+| FB-03 | umgesetzt: neuer Abschnitt am Ende von Schritt 4 nach „Was wäre, wenn“. Drei Kärtchen (Wind schwach/mittel/stark), Schilder „Theo / ZWILLI“ über den vier Iglus, Banner mit mittlerem Abstand; erst der passende Wind beendet den Abschnitt. Begriff „Modell abgleichen“ im Notizbuch | Level-JSON `calibration`; `simref/settlement_calibration.py`; Golden `calibration_settlement`; C# `SettlementCalibration`; `SettlementMinigame.PhaseCalibrate`; Dialoge `calib_*` |
+| FB-04 | umgesetzt | pytest `test_settlement_calibration.py`, NUnit `SettlementCalibrationTests`; Mutationen „Messung mit falschem Wind“ und „Wind ignoriert“ werden rot |
+| FB-05 | umgesetzt: Kalles Umbau wird je Minigame einmal gebucht (Hinweis „Klara schreibt ins Kostenbuch …“), jede Simulation zählt (MG1 Runden und Abgleich, MG2 Runden, MG3 „Noch ein Tag“, „10 Tage“, Runden); Notizbuch zeigt je Minigame und die Summe | Kern `CostBook` + `LearningAidsTests`; `GameRoot.BookKalleRebuild`; `Hud` (Notizbuch) |
+| FB-06 | umgesetzt: Ziel-Satz unter der Phasenleiste für alle drei Minigames, Ding beim Weiterrücken. Häkchen-Zeichen gibt es in der eingebauten Schrift nicht; erledigte Schritte bleiben über die Farbe erkennbar | `phases[].goal` in `mg*_content_de.json`; `Hud.ShowPhases`; Test `test_every_phase_has_one_short_goal` |
+| FB-07 | umgesetzt: 14 Dialoge gekürzt | Test `test_no_dialogue_has_more_than_three_bubbles_in_a_row` |
+| FB-08 | offen – im Spieltest prüfen | – |

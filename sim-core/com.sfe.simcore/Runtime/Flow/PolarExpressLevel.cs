@@ -41,6 +41,8 @@ namespace SFE.SimCore.Flow
         public double Traction, Rolling, Headwind, DragScale, Distance, MinSpeed;
         public double TargetTime, BestTime;
         public int Rounds;
+        /// <summary>Kostenbuch: Tage Bauzeit, die Kalles Versuch in echt gekostet hat (Block <c>costBook</c>, Spec 006 FB-05); 0, wenn er fehlt.</summary>
+        public int KalleRebuildDays;
         public Dictionary<string, TrainShape> Shapes = new Dictionary<string, TrainShape>();
         public FlowLessonData Lesson;
 
@@ -71,6 +73,7 @@ namespace SFE.SimCore.Flow
                 DragScale = tv.Num("dragScale"), Distance = tv.Num("distance"), MinSpeed = tv.Num("minSpeed"),
                 TargetTime = go.Num("targetTime"), BestTime = go.Num("bestTime"),
                 Rounds = d.Int("rounds"),
+                KalleRebuildDays = d.Has("costBook") ? d.Obj("costBook").Int("kalleRebuildDays") : 0,
             };
             foreach (var r in d.Arr("resolutions"))
             {

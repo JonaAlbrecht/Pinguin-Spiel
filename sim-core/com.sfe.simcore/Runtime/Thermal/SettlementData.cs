@@ -101,6 +101,8 @@ namespace SFE.SimCore.Thermal
         public SettlementWaveLesson Wave;
         /// <summary>„Modell abgleichen“ mit Theos Messung (Block <c>calibration</c>, Spec 006 FB-03); null, wenn er fehlt.</summary>
         public SettlementCalibrationLesson Calibration;
+        /// <summary>Kostenbuch: Tage Bauzeit je geschmolzenem Iglu in Kalles echtem Versuch (Block <c>costBook</c>); 0, wenn er fehlt.</summary>
+        public int RebuildDaysPerIgloo;
 
         public static SettlementLevel FromJson(string json)
         {
@@ -136,6 +138,7 @@ namespace SFE.SimCore.Thermal
                 PairLesson = SettlementPairLesson.FromLevel(o, climate.Num("airTemp")),
                 Wave = SettlementWaveLesson.FromLevel(o),
                 Calibration = SettlementCalibrationLesson.FromLevel(o),
+                RebuildDaysPerIgloo = o.Has("costBook") ? o.Obj("costBook").Int("rebuildDaysPerIgloo") : 0,
             };
         }
 

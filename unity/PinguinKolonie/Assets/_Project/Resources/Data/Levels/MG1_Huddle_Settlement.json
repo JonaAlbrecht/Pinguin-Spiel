@@ -68,6 +68,10 @@
       "........................"
     ]
   },
+  "costBook": {
+    "note": "Spec 006 FB-05: Spielwert, keine Siemens-Zahl. Klara: Ein Iglu, das schmilzt, kostet drei Tage Bauzeit.",
+    "rebuildDaysPerIgloo": 3
+  },
   "calibration": {
     "note": "Spec 006 FB-03: Theo hat an den vier Iglus der Was-waere-wenn-Siedlung gemessen (Reihenfolge: zeilenweise von Nordwest). ZWILLI rechnet dieselbe Siedlung mit drei Windstaerken; nur die echte (climate.wind) liegt bei jedem Iglu hoechstens tolerance daneben. Messwerte sind Daten, nicht aus dem Modell gerechnet.",
     "tilesFrom": "noWind",

@@ -57,6 +57,8 @@ namespace SFE.SimCore.Process
         public int Replications;
         public ulong Seed;
         public int Rounds;
+        /// <summary>Kostenbuch: Tage Bauzeit, die Kalles Versuch in echt gekostet hat (Block <c>costBook</c>, Spec 006 FB-05); 0, wenn er fehlt.</summary>
+        public int KalleRebuildDays;
         public StationLessonData Lesson;
 
         public static ProcessLevel FromJson(string json) => FromDict(MiniJson.ParseObject(json));
@@ -100,6 +102,7 @@ namespace SFE.SimCore.Process
                 Replications = d.Int("replications"),
                 Seed = (ulong)d.Int("seed"),
                 Rounds = d.Has("rounds") ? d.Int("rounds") : 3,
+                KalleRebuildDays = d.Has("costBook") ? d.Obj("costBook").Int("kalleRebuildDays") : 0,
             };
             var stages = d.Arr("stages");
             lv.Stages = new ProcessStage[stages.Count];

@@ -77,6 +77,7 @@ namespace SFE.Game
             if (FishFactoryState.HallPhoto != null) Object.Destroy(FishFactoryState.HallPhoto);
             FishFactoryState.HallPhoto = FishFactoryBoard.Photo(root.Rig.Cam);
             yield return hud.Say("mg3_kalle_after");
+            root.BookKalleRebuild("mg3", level.KalleRebuildDays);
             yield return hud.FadeOut();
             Object.Destroy(layer);
             Object.Destroy(scene);

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using SFE.SimCore;
 using SFE.SimCore.Data;
 using SFE.SimCore.Thermal;
 using UnityEngine;
@@ -17,6 +18,8 @@ namespace SFE.Game
     /// E-12 Windpfeil am Feldrand · F-02 Sterne = beste Runde, auch über „nochmal planen“ hinweg.
     /// v0.2: ZWILLI als sichtbarer Digitaler Zwilling, „Was wäre, wenn …“ ohne Wind (Schritt 4),
     /// Waage je Iglu nach jeder Runde (Schritt 5), Rundenvergleich mit Klara, Geräusche.
+    /// v0.3 (Spec 006, Interview Stefan): ZWILLIS Modell entsteht sichtbar in Schritt 1–3 und zählt danach die Varianten
+    /// (FB-02), „Modell abgleichen“ mit Theos Messung in Schritt 4 (FB-03), Klaras Kostenbuch (FB-05).
     /// </summary>
     public sealed class SettlementMinigame : MonoBehaviour
     {
@@ -49,6 +52,10 @@ namespace SFE.Game
         private Text _techText;
         private bool _techVisible;
         private Hologram _zwilli;
+        // ZWILLIS Modell der Siedlung: Was ist wichtig · Regel · Zusammenhänge (Spec 006 FB-02)
+        private readonly ModelProgress _model = new ModelProgress(3);
+        private Image _modelBox;
+        private Text _modelText;
 
         private int _round;
         /// <summary>Beste Sterne dieses Durchlaufs – steuert Friedas Tipps. Die beste Runde über alle Durchläufe liegt im GameState.</summary>
@@ -107,14 +114,20 @@ namespace SFE.Game
 
             // Kalles Versuch lief schon draußen im Hub (HubWorld.PlayKalleAttempt) – hier ist alles Rechnung.
 
+            ShowModelBox();
             yield return PhaseCards();
+            yield return ModelPartDone(0);
             yield return PhaseScale();
+            yield return ModelPartDone(1);
             yield return PhaseWave();
+            yield return ModelPartDone(2);
             yield return PhaseSimulateKalle();
             yield return PhaseWhatIf();
+            yield return PhaseCalibrate();
             yield return PhaseBuild();
             yield return Hud.FadeOut();
             Hud.ShowPhases(-1);
+            if (_modelBox != null) Destroy(_modelBox.gameObject);
             _root.Rig.ZoomEnabled = false;
             _root.Rig.ResetZoom();
             if (_ui != null) Destroy(_ui);
@@ -149,6 +162,37 @@ namespace SFE.Game
                 Hud.Toast(Data.Ui("glossaryNew", entry), 4f);
                 Sfx.Play(Sfx.Sound.Ding, 0.4f);
             }
+        }
+
+        // ---------- ZWILLIS Modell (Spec 006 FB-02) ----------
+
+        /// <summary>Kleine Anzeige oben links: wie weit ZWILLIS Modell ist, danach wie viele Varianten es gerechnet hat.</summary>
+        private void ShowModelBox()
+        {
+            _modelBox = UIKit.Panel(Hud.Root, Palette.PanelSoft, "ModelBox");
+            UIKit.PlaceFixed(_modelBox.rectTransform, new Vector2(0f, 1f), new Vector2(220, -112), new Vector2(400, 64));
+            _modelBox.raycastTarget = false;
+            _modelBox.transform.SetSiblingIndex(1);
+            _modelText = UIKit.Label(_modelBox.transform, "", 24, Palette.TextLight, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Fill(_modelText.rectTransform);
+            UpdateModelBox();
+        }
+
+        private void UpdateModelBox()
+        {
+            if (_modelText == null) return;
+            _modelText.text = _model.IsReady
+                ? Data.Ui("modelReadyBox", _model.Variants)
+                : Data.Ui("modelProgressBox", _model.DoneCount, _model.Parts);
+        }
+
+        /// <summary>Ein Teil des Modells ist fertig. Mit dem letzten sagt ZWILLI, dass ab jetzt jede Variante billig ist.</summary>
+        private IEnumerator ModelPartDone(int part)
+        {
+            bool ready = _model.Complete(part);
+            UpdateModelBox();
+            Sfx.Play(Sfx.Sound.Ding, 0.4f);
+            if (ready) yield return Hud.Say("model_ready");
         }
 
         private RectTransform NewUiLayer(string name)
@@ -430,8 +474,11 @@ namespace SFE.Game
             while (!go) yield return null;
             b.gameObject.SetActive(false);
 
-            yield return Animate(kalleGrid, _level);
+            SettlementSimulation kalle = null;
+            yield return Animate(kalleGrid, _level, s => kalle = s);
             ShowKallePhoto(layer);
+            // Was Kalles Versuch in echt gekostet hat – Klara schreibt es ins Kostenbuch (Spec 006 FB-05)
+            if (kalle != null) _root.BookKalleRebuild("mg1", kalle.Result().Melted * _level.RebuildDaysPerIgloo);
             AddGlossary("solution");
             yield return Hud.Say("phase4_done");
             Destroy(_ui);
@@ -503,6 +550,88 @@ namespace SFE.Game
             yield return new WaitForSeconds(0.8f);
             yield return Hud.Say("whatif_done");
             AddGlossary("twin");
+            Destroy(_ui);
+        }
+
+        // ---------- Schritt 4: Modell abgleichen (Spec 006 FB-03, Interview Stefan L1) ----------
+
+        /// <summary>
+        /// Theo hat an den vier Iglus der Was-wäre-wenn-Siedlung gemessen. Der Spieler wählt, mit welchem Wind ZWILLI
+        /// rechnet; über jedem Iglu stehen Messung und Rechnung. Nur der echte Wind passt (Golden calibration_settlement).
+        /// Fachwörter (Kalibrieren, Validieren) nur unter der Haube.
+        /// </summary>
+        private IEnumerator PhaseCalibrate()
+        {
+            var lesson = _level.Calibration;
+            if (lesson == null || !_level.WhatIf.ContainsKey(lesson.TilesFrom)) yield break;
+            SetGlitch(0.3f);
+            var grid = SettlementGrid.FromRows(SettlementCalibration.Tiles(_level));
+            _board.Clear();
+            _board.SetHeat(null);
+            _board.Show(grid);
+            yield return Hud.Say("calib_intro");
+
+            var igloos = new List<int>();
+            for (int i = 0; i < grid.CellCount; i++) if (grid[i] == Cell.Igloo) igloos.Add(i);
+            var labels = new List<TextMesh>();
+            for (int k = 0; k < igloos.Count; k++)
+            {
+                var label = Prims.Label(_board.transform, Data.Ui("calibMeasured", lesson.Measured[k]),
+                    _board.CellCenter(igloos[k]) - _board.transform.position + new Vector3(0, 1.4f, 0), 0.026f, Palette.Text);
+                label.fontStyle = FontStyle.Bold;
+                labels.Add(label);
+            }
+
+            var layer = NewUiLayer("Calibrate");
+            var banner = UIKit.Panel(layer, Palette.Panel, "Banner");
+            UIKit.PlaceFixed(banner.rectTransform, new Vector2(0.5f, 0f), new Vector2(0, 220), new Vector2(980, 100));
+            var text = UIKit.Label(banner.transform, Data.Ui("calibAsk"), 30, Palette.TextLight, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Fill(text.rectTransform);
+
+            int chosen = -1;
+            var buttons = new List<Button>();
+            for (int w = 0; w < lesson.Winds.Length; w++)
+            {
+                int idx = w;
+                var b = UIKit.Button(layer, Data.Ui("calibWind" + w), () => chosen = idx, Palette.ButtonAlt, 30);
+                UIKit.PlaceFixed((RectTransform)b.transform, new Vector2(0.5f, 0f), new Vector2((w - (lesson.Winds.Length - 1) / 2f) * 330, 100), new Vector2(300, 90));
+                Hud.LockWhileBlocking(b);
+                buttons.Add(b);
+            }
+
+            bool wrongShown = false;
+            while (true)
+            {
+                chosen = -1;
+                foreach (var b in buttons) b.interactable = true;
+                while (chosen < 0) yield return null;
+                foreach (var b in buttons) b.interactable = false;
+                double wind = lesson.Winds[chosen];
+                var windLevel = _level.With(new Dictionary<string, object> { { "wind", wind } });
+                _board.SetHeat(null);
+                yield return Animate(grid, windLevel);
+                var p = SettlementCalibration.Predict(_level, _mats, wind);
+                _root.State.CostBook.RecordComputerRun("mg1");
+                for (int k = 0; k < labels.Count; k++)
+                    labels[k].text = Data.Ui("calibCompare", lesson.Measured[k], p.Igloos[k]);
+                if (p.Fits)
+                {
+                    text.text = Data.Ui("calibFits", Data.Ui("calibWind" + chosen));
+                    Sfx.Play(Sfx.Sound.Success, 0.5f);
+                    break;
+                }
+                text.text = Data.Ui("calibOff", Data.Ui("calibWind" + chosen), p.MeanDeviation);
+                Sfx.Play(Sfx.Sound.Wrong, 0.5f);
+                if (!wrongShown)
+                {
+                    wrongShown = true;
+                    yield return Hud.Say("calib_wrong");
+                }
+            }
+            yield return new WaitForSeconds(0.6f);
+            yield return Hud.Say("calib_done");
+            AddGlossary("calibration");
+            foreach (var label in labels) Destroy(label.gameObject);
             Destroy(_ui);
         }
 
@@ -823,6 +952,9 @@ namespace SFE.Game
             }
             var r = finished.Result();
             _round++;
+            _model.RecordVariant();
+            UpdateModelBox();
+            _root.State.CostBook.RecordComputerRun("mg1");
             for (int s = 0; s < r.Stars; s++) { Sfx.Play(Sfx.Sound.Ding, 0.5f); yield return new WaitForSeconds(0.18f); }
             if (r.Stars >= 2) Sfx.Play(Sfx.Sound.Success, 0.5f);
 

@@ -80,6 +80,7 @@ namespace SFE.Game
                 var outdoor = PolarExpressOutdoor.Create(_root, transform.position + OutdoorOffset);
                 yield return outdoor.PlayKalleAttempt(_progress);
                 Destroy(outdoor.gameObject);
+                _root.BookKalleRebuild("mg2", _lv.KalleRebuildDays);
             }
 
             _board = FlowBoard.Create(transform, transform.position, _lv, Data.Ui("mg2BoardScreen"), Data.Ui("mg2BoardWind"));
@@ -702,6 +703,7 @@ namespace SFE.Game
             yield return RunAnimated(run, RunSeconds, FrameBudgetMs);
             var r = run.Result();
             _round++;
+            _root.State.CostBook.RecordComputerRun("mg2");
             for (int s = 0; s < r.Stars; s++) { Sfx.Play(Sfx.Sound.Ding, 0.5f); yield return new WaitForSeconds(0.18f); }
             if (r.Stars >= 2) Sfx.Play(Sfx.Sound.Success, 0.5f);
             KeepIfBest(r, planned);

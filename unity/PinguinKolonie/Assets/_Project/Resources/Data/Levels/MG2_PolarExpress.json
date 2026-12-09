@@ -1,4 +1,5 @@
 {
+  "costBook": { "note": "Spec 006 FB-05: Spielwert, keine Siemens-Zahl. Kalles Schlitten umbauen: fünf Tage in der Werkstatt.", "kalleRebuildDays": 5 },
   "id": "MG2_PolarExpress",
   "note": "Längen in Fein-Einheiten (1 = ein Kästchen bei 160 × 64), Strömung in Gitter-Einheiten. Fahrzeit in Spiel-Stunden. Modell: sim-reference/simref/flow.py und flow_train.py, Begründung der Werte: specs/004-mg2-polar-express/spec.md.",
   "channel": { "length": 160, "height": 64 },

@@ -175,5 +175,7 @@ namespace SFE.Game
         public const int MapCardsTotal = 3;
         /// <summary>Satz zum Weitererzählen, sobald die Transfer-Karte gesehen wurde.</summary>
         public string Takeaway;
+        /// <summary>Klaras Kostenbuch „Je später, desto teurer“ über alle Minigames (Spec 006 FB-05).</summary>
+        public readonly SFE.SimCore.CostBook CostBook = new SFE.SimCore.CostBook();
     }
 }

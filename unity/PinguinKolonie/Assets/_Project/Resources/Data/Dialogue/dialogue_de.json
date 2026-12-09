@@ -348,6 +348,58 @@
       ]
     },
     {
+      "id": "model_ready",
+      "lines": [
+        {
+          "speaker": "zwilli",
+          "text": "Modell fertig! *bzzt* Das Lernen war Arbeit. Aber jetzt rechne ich jede neue Siedlung in Sekunden."
+        },
+        {
+          "speaker": "klara",
+          "text": "Die erste Rechnung war teuer. Jede weitere kostet fast nichts – das schreib ich mir auf."
+        }
+      ]
+    },
+    {
+      "id": "calib_intro",
+      "lines": [
+        {
+          "speaker": "theo",
+          "text": "Ich hab an diesen vier Iglus gemessen. Aber woher weiß ZWILLI, wie stark der Wind hier wirklich weht?"
+        },
+        {
+          "speaker": "frieda",
+          "text": "Gar nicht – das müssen wir ihm sagen. Probier aus, mit welchem Wind Rechnung und Messung zusammenpassen."
+        }
+      ]
+    },
+    {
+      "id": "calib_wrong",
+      "lines": [
+        {
+          "speaker": "pip",
+          "text": "Die Rechnung sieht schön aus – stimmt aber nicht mit Theos Messung."
+        },
+        {
+          "speaker": "frieda",
+          "text": "Genau. Der Computer rechnet nur so gut, wie die Werte, die man ihm gibt. Probier eine andere Stärke."
+        }
+      ]
+    },
+    {
+      "id": "calib_done",
+      "lines": [
+        {
+          "speaker": "theo",
+          "text": "Ziemlich nah an meiner Messung! Jetzt kann man der Rechnung trauen."
+        },
+        {
+          "speaker": "frieda",
+          "text": "Das macht man in echt auch: erst das Modell mit Messungen abgleichen, dann damit planen."
+        }
+      ]
+    },
+    {
       "id": "phase5_intro",
       "lines": [
         {

@@ -15,6 +15,18 @@ namespace SFE.Game
         public GameData Data { get; private set; }
         public GameState State { get; } = new GameState();
         public Hud Hud { get; private set; }
+
+        /// <summary>
+        /// Klara bucht, was Kalles Versuch in echt gekostet hat (Spec 006 FB-05, „je später, desto teurer“), und sagt es
+        /// kurz an. Nur beim ersten Mal je Minigame – beim erneuten Spielen bleibt die Rechnung gleich.
+        /// </summary>
+        public void BookKalleRebuild(string minigame, int days)
+        {
+            if (days <= 0) return;
+            bool first = State.CostBook.For(minigame).RebuildDays == 0;
+            State.CostBook.RecordRebuild(minigame, days);
+            if (first) Hud.Toast(Data.Ui("costBookKalle", days), 5f);
+        }
         public CameraRig Rig { get; private set; }
 
         private HubWorld _hub;
