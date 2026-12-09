@@ -1,5 +1,5 @@
 {
-  "costBook": { "note": "Spec 006 FB-05: Spielwert, keine Siemens-Zahl. Ein Tag Arbeit verloren, ein Tag, um die Robo-Robben wieder abzubauen.", "kalleRebuildDays": 2 },
+  "costBook": { "note": "Spec 006 FB-05: Spielwert, keine Siemens-Zahl. Ein Tag Arbeit verloren, ein Tag, um die Robo-Robben wieder abzubauen.", "kalleRebuildDays": 2, "rebuildCostPerTile": 40, "standstillDaysPerRebuild": 1 },
   "id": "MG3_Fischfabrik",
   "note": "Zeiten in Minuten ab Schichtbeginn (6:00). Raster: D Anlegestelle, T Verladung zum Polar-Express, # Säule, . Boden; Bausteine S Sortieren, F Filetieren, P Verpacken, K Kühlregal, B Förderband, R Robo-Robbe. Referenz: sim-reference/simref/process.py, Spec 005.",
   "grid": { "width": 12, "height": 7 },

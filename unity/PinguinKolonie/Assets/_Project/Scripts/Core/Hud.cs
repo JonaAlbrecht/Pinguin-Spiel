@@ -213,7 +213,11 @@ namespace SFE.Game
             {
                 sb.AppendLine().AppendLine().Append(_data.Ui("costBookTitle"));
                 foreach (var e in _state.CostBook.Entries)
+                {
                     sb.AppendLine().Append("–  ").Append(_data.Ui("costBookLine", _data.Ui("costBook_" + e.Minigame), e.ComputerRuns, e.RebuildDays));
+                    if (e.OwnRebuildDays > 0)
+                        sb.AppendLine().Append("–  ").Append(_data.Ui("costBookOwn", _data.Ui("costBook_" + e.Minigame), e.OwnRebuildCost, e.OwnRebuildDays));
+                }
                 sb.AppendLine().Append(_data.Ui("costBookTotal", _state.CostBook.TotalComputerRuns, _state.CostBook.TotalRebuildDays));
             }
             var body = UIKit.Label(page.transform, sb.ToString(), 26, Palette.Text, TextAnchor.UpperLeft);

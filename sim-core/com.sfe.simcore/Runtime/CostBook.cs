@@ -16,6 +16,10 @@ namespace SFE.SimCore
             public int ComputerRuns;
             /// <summary>Tage Bauzeit, die ein Umbau in echt gekostet hat.</summary>
             public int RebuildDays;
+            /// <summary>Tage Stillstand durch eigene Umbauten nach „Halle bauen“ (Spec 006 FB-09).</summary>
+            public int OwnRebuildDays;
+            /// <summary>Was die eigenen Umbauten gekostet haben (Muscheln in MG3).</summary>
+            public int OwnRebuildCost;
         }
 
         private readonly List<Entry> _entries = new List<Entry>();
@@ -43,6 +47,14 @@ namespace SFE.SimCore
             if (e.RebuildDays == 0 && days > 0) e.RebuildDays = days;
         }
 
+        /// <summary>Eigener Umbau nach dem Bau: zählt jedes Mal, anders als Kalles einmaliger Versuch.</summary>
+        public void RecordOwnRebuild(string minigame, int days, int cost)
+        {
+            var e = For(minigame);
+            if (days > 0) e.OwnRebuildDays += days;
+            if (cost > 0) e.OwnRebuildCost += cost;
+        }
+
         public int TotalComputerRuns
         {
             get { int n = 0; foreach (var e in _entries) n += e.ComputerRuns; return n; }
@@ -50,7 +62,7 @@ namespace SFE.SimCore
 
         public int TotalRebuildDays
         {
-            get { int n = 0; foreach (var e in _entries) n += e.RebuildDays; return n; }
+            get { int n = 0; foreach (var e in _entries) n += e.RebuildDays + e.OwnRebuildDays; return n; }
         }
     }
 }

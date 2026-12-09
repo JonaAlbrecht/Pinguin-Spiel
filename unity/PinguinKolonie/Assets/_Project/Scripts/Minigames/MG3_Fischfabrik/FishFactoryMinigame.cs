@@ -59,7 +59,9 @@ namespace SFE.Game
 
         // Besser machen
         private int _round, _runBest = -1;
-        private bool _freePlayShown;
+        private bool _freePlayShown, _rebuildExplained;
+        private HallPlan _hall;
+        private Button _buildHallButton;
         private bool _finished, _successShown, _solutionOffered, _hintShown;
         private DaysSummary _previous;
         private int _previousStars = -1;
@@ -773,6 +775,12 @@ namespace SFE.Game
             HighlightBottleneck();
             yield return Hud.Say("mg3_improve_intro");
             BuildToolbar(Data.Ui("mg3TenDays"), () => { if (_editing) StartCoroutine(SimulateRound()); }, withRound: true);
+            // Spec 006 FB-09: Erst im Computer planen, dann bauen. „Halle bauen“ erscheint nach dem ersten Stern.
+            _hall = new HallPlan(_level.RebuildCostPerTile, _level.StandstillDaysPerRebuild);
+            _buildHallButton = UIKit.Button(_exampleButton.transform.parent, Data.Ui("mg3BuildHall"), BuildHall, Palette.ButtonSide, 24);
+            UIKit.PlaceFixed((RectTransform)_buildHallButton.transform, new Vector2(1, 0), new Vector2(-170, 200), new Vector2(300, 72));
+            _buildHallButton.gameObject.SetActive(false);
+            Hud.LockWhileBlocking(_buildHallButton);
             _editing = true;
             while (!_finished)
             {
@@ -782,6 +790,19 @@ namespace SFE.Game
             _board.SetHighlight(null);
             AddGlossary("optimization");
             yield return Hud.Say("mg3_improve_done");
+        }
+
+        /// <summary>Spec 006 FB-09: Der geplante Aufbau wird gebaut – ab jetzt kostet jede Änderung.</summary>
+        private void BuildHall()
+        {
+            if (!_editing || _hall == null || _hall.Built) return;
+            PutBack();
+            var problems = _layout.Problems(_level);
+            if (problems.Count > 0) { Sfx.Play(Sfx.Sound.Wrong); Hud.Toast(ProblemText(problems[0]), 5f); return; }
+            _hall.Build(_layout.ToRows());
+            _buildHallButton.gameObject.SetActive(false);
+            Sfx.Play(Sfx.Sound.Success, 0.5f);
+            StartCoroutine(Hud.Say("mg3_hall_built", _level.RebuildCostPerTile, _level.StandstillDaysPerRebuild));
         }
 
         /// <summary>Die Station, die zuletzt am stärksten ausgelastet war, blinkt – dort fängt man an (Frieda).</summary>
@@ -802,6 +823,16 @@ namespace SFE.Game
             _board.SetHighlight(null);
             var planned = _layout.ToRows();
             var config = _layout.ToConfig(_level);
+
+            // Spec 006 FB-09: Nach dem Bau ist jede Änderung ein Umbau in der echten Halle.
+            int changed = _hall != null ? _hall.Apply(planned) : 0;
+            if (changed > 0)
+            {
+                int cost = changed * _level.RebuildCostPerTile;
+                _root.State.CostBook.RecordOwnRebuild("mg3", _level.StandstillDaysPerRebuild, cost);
+                if (!_rebuildExplained) { _rebuildExplained = true; yield return Hud.Say("mg3_rebuild", changed, cost, _level.StandstillDaysPerRebuild); }
+                else { Hud.Toast(Data.Ui("mg3RebuildToast", changed, cost, _level.StandstillDaysPerRebuild), 4f); yield return new WaitForSeconds(2f); }
+            }
 
             // Ein Tag im schnellen Zeitraffer zum Zusehen, dann rechnet ZWILLI alle zehn Tage
             Hud.Toast(Data.Ui("mg3Running"), 2.5f);
@@ -840,6 +871,12 @@ namespace SFE.Game
             if (stars >= 1 && FactoryInsight.TryFrom(sim.Result(), out var insight))
                 Hud.Toast(Data.Ui("insightFactory", StageName(insight.Busiest), insight.BusyShare * 100,
                     StageName(insight.Idlest), insight.IdleShare * 100), 8f);
+
+            if (_runBest >= 1 && _hall != null && !_hall.Built && !_buildHallButton.gameObject.activeSelf)
+            {
+                _buildHallButton.gameObject.SetActive(true);
+                yield return Hud.Say("mg3_hall_ready");
+            }
 
             bool closed = false;
             AddResultButtons(panel, () => closed = true, () => { closed = true; _finished = true; });

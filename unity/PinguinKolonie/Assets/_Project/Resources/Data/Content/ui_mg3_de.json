@@ -48,6 +48,8 @@
   "mg3Bottleneck": "Engpass: {0}",
   "mg3AnotherDay": "Noch ein Tag",
   "mg3TenDays": "10 Tage simulieren",
+  "mg3BuildHall": "Halle bauen",
+  "mg3RebuildToast": "Umbau: {0} Felder geändert, {1} Muscheln und {2} Tag Stillstand.",
   "mg3DayLabel": "{0}",
   "mg3DayCaption": "Tag {0}: {1} Kisten Sushi pünktlich, {2} verdorben",
   "mg3BarsTitle": "Gute und schlechte Tage",

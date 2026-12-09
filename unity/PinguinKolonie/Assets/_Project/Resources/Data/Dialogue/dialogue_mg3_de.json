@@ -213,9 +213,30 @@
       ]
     },
     {
+      "id": "mg3_hall_ready",
+      "lines": [
+        { "speaker": "frieda", "text": "Im Computer klappt es. Du kannst weiter ausprobieren, das kostet nichts." },
+        { "speaker": "olaf", "text": "Wenn du zufrieden bist, drück auf „Halle bauen“. Dann bauen wir das in echt auf." }
+      ]
+    },
+    {
+      "id": "mg3_hall_built",
+      "lines": [
+        { "speaker": "olaf", "text": "Die Halle steht! Ab jetzt ist jede Änderung ein echter Umbau." },
+        { "speaker": "klara", "text": "Jedes geänderte Feld kostet {0} Muscheln, und die Fabrik steht {1} Tag still. Ich schreibe alles ins Kostenbuch." }
+      ]
+    },
+    {
+      "id": "mg3_rebuild",
+      "lines": [
+        { "speaker": "klara", "text": "Umbau in der echten Halle: {0} Felder geändert. Das kostet {1} Muscheln und {2} Tag Stillstand." },
+        { "speaker": "frieda", "text": "Vorher im Computer war jede Änderung umsonst. Darum lohnt es sich, gut zu planen, bevor man baut." }
+      ]
+    },
+    {
       "id": "mg3_improve_done",
       "lines": [
-        { "speaker": "olaf", "text": "Danke, Pip! Morgen bauen wir das in echt um – und wissen schon vorher, dass es klappt." },
+        { "speaker": "olaf", "text": "Danke, Pip! So bauen wir es in echt – und wissen schon vorher, dass es klappt." },
         { "speaker": "frieda", "text": "Ehrlich gesagt ist ZWILLIS Fabrik stark vereinfacht. Echte Simulationen bei Siemens sind viel genauer." }
       ]
     },

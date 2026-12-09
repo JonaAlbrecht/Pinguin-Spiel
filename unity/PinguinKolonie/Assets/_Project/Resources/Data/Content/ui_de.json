@@ -93,6 +93,7 @@
   "costBookKalle": "Klara schreibt ins Kostenbuch: Kalles Umbau in echt – {0} Tage Bauzeit.",
   "costBookTitle": "Klaras Kostenbuch – je später, desto teurer",
   "costBookLine": "{0}: im Computer {1}-mal gerechnet, fast umsonst. Umbau in echt: {2} Tage.",
+  "costBookOwn": "{0}: deine Umbauten nach dem Bau – {1} Muscheln und {2} Tage Stillstand.",
   "costBookTotal": "Zusammen: {0}-mal im Computer gerechnet, {1} Tage Umbau in echt.",
   "costBook_mg1": "Siedlung",
   "costBook_mg2": "Polar-Express",
