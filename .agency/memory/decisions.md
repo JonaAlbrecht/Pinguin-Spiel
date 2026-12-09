@@ -261,3 +261,14 @@ Reihenfolge nach L6: **zuerst Spieltest** von v0.2 + MG2 + MG3 mit der Zielgrupp
 Verworfen: Tages-Serien (widersprechen „kein Zeitdruck, jederzeit unterbrechbar“), die Wörter „Kalibrierung“ und
 „Validierung“ im Standardspiel (im Spiel „Modell abgleichen“, „nachmessen“; Fachwort nur unter der Haube), Frontloading
 als Erklärtext im Transfer statt als Spielmechanik (L5), ein eigenes Frontloading-Minigame (L6, Umfang).
+
+**ADR-33 Spec 006 Pakete B und C vor dem Spieltest, Serien und Kosten nie als Strafe.** Auf Wunsch von Jona
+(„setz alle Pakete um, spielen kann ich es selbst“) sind FB-09 bis FB-13 vor dem Spieltest gebaut; der Spieltest prüft
+die ganze Fassung. Regeln, die im Kern getestet sind: `HallPlan` (vor „Halle bauen“ kostenlos, danach Muscheln je
+geändertem Feld und Stillstand), `Streaks` (Bestwert bleibt, Wiederholung schließt Lücken), `SettlementInsight`
+(Python-Referenz + Golden, gerechnet ohne Schmelzen), `FactoryInsight` (aus der Auslastung). Umbauten nach dem Bau
+ändern weder Sterne noch das Aufstellungs-Budget – sonst könnte ein Umbau das Minigame unlösbar machen.
+FB-13 („grobes Raster zeigt den Wirbel an falscher Stelle“) ist am Modell gemessen und **nicht** so umgesetzt: Der
+größte Wirbel liegt bei allen drei Auflösungen am selben Ort; die echte Verfälschung (Kiste und runde Nase werden bei
+„grob“ gleich) zeigt Schritt 3 schon. Verworfen: einen Wirbel für „grob“ zu erfinden oder das Modell dafür zu ändern
+(unehrlich bzw. alle MG2-Golden und die Balance neu), Umbaukosten vom Budget abziehen (Strafe), Tages-Serien.

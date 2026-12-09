@@ -1,6 +1,6 @@
 # Spec 006 – v0.3 „Kleiner Kern, früh getestet“ (Interview-Feedback)
 
-> Status (09.12.2026): **Paket A umgesetzt bis auf den Spieltest (FB-01) und FB-08** – auf Wunsch von Jona vor dem Spieltest gebaut, damit der Spieltest die neue Fassung prüft. Nicht im Editor gespielt. Paket B und C offen.
+> Status (09.12.2026): **Pakete A, B und C umgesetzt bis auf den Spieltest (FB-01) und FB-08** – auf Wunsch von Jona vor dem Spieltest gebaut („spielen kann ich es selbst“), damit der Spieltest die neue Fassung prüft. Nur kompiliert, nicht im Editor gespielt. FB-13 weicht begründet ab (Abschnitt 6).
 > Umsetzungsstand je Anforderung: Abschnitt 6.
 > Grundlage: Interview mit Stefan → [docs/09_Nutzer-Interviews.md](../../docs/09_Nutzer-Interviews.md) (Learnings L1–L6, Maßnahmen M1–M11).
 > Baut auf Spec 002, 004 und 005 auf; was dort steht, gilt weiter.
@@ -38,18 +38,18 @@ Erfolg, erst tun, dann erklären. Umfang bewusst klein (L6): keine neuen Minigam
 | FB-07 | **Höchstens 3 Sprechblasen am Stück:** Kein Dialogknoten in `Dialogue/*.json` hat mehr als 3 Zeilen. Längere Knoten werden geteilt, mit einer Handlung des Spielers dazwischen, oder gekürzt. Heute betroffen: 10 Knoten in MG1, je 2 in MG2 und MG3. | auto – neuer Test in `test_content.py` (schlägt heute fehl, ist damit seine eigene Mutationsprobe) |
 | FB-08 | Abnahme-Kriterien aus docs/00 §6 (neu: Sprechblasen, Fortschritt alle 2 Min., eine Interview-Botschaft je Minigame) sind für MG1 erfüllt. | manuell (Spieltest) |
 
-### Paket B (Entscheidung nach dem Spieltest)
+### Paket B (vorgezogen, umgesetzt)
 | ID | Anforderung | Prüfung |
 |---|---|---|
 | FB-09 | MG3 „Planen vor dem Bauen“: Vor „Halle bauen“ kostet Umstellen nichts; danach kostet jede Änderung Umbau-Budget und einen Tag Stillstand. Beides im Kostenbuch. | auto – Kern-Test (Kosten vor/nach dem Bau), Mutation „Umbau kostenlos“ wird rot + manuell |
 | FB-10 | Nach den Sternen nennt ZWILLI eine Erkenntnis aus dem Modell (MG1: welche Maßnahme die meiste Wärme gebracht hat; MG3: welche Station am längsten wartet). Die Aussage wird aus der Rechnung abgeleitet, nicht fest getextet. | auto – Test prüft die Aussage am Modell + manuell |
 | FB-11 | Nach ★ kann der Spieler ohne Rundenlimit weitere Varianten rechnen; die beste Runde bleibt (UX-21 gilt weiter). | auto – `SettlementRounds` + manuell |
 
-### Paket C (offen)
+### Paket C (vorgezogen, umgesetzt)
 | ID | Anforderung | Prüfung |
 |---|---|---|
-| FB-12 | Serien als Bonus ohne Verlust: richtige „Kurz nachgedacht“-Antworten hintereinander, Sterne über die Minigames. Keine Tages-Serie (docs/01 §7, Entscheidung 4). | offen |
-| FB-13 | MG2 Schritt 3: Bei „grob“ liegt der größte Wirbel sichtbar an einer anderen Stelle als bei „fein“. | auto – LBM-Golden + manuell |
+| FB-12 | Serien als Bonus ohne Verlust: richtige „Kurz nachgedacht“-Antworten hintereinander, Sterne über die Minigames. Keine Tages-Serie (docs/01 §7, Entscheidung 4). | auto – Kern-Test (Bestwert bleibt, Wiederholung schließt Lücke), Mutation „schwächere Wiederholung überschreibt“ wird rot + manuell |
+| FB-13 | MG2 Schritt 3: Bei „grob“ liegt der größte Wirbel sichtbar an einer anderen Stelle als bei „fein“. **Geändert (09.12.2026):** Das Modell gibt das nicht her (Abschnitt 6). Stattdessen gilt: Bei „grob“ sind Kalles Kiste und die runde Nase dieselbe Form und bremsen gleich; erst „mittel“/„fein“ zeigen den Unterschied. | auto – `test_grob_cannot_tell_kalles_box_from_the_rounded_nose` + manuell |
 
 ## 4. Spieltest (FB-01, ca. 45 Minuten je Person)
 
@@ -62,7 +62,8 @@ Erfolg, erst tun, dann erklären. Umfang bewusst klein (L6): keine neuen Minigam
 ## 5. Bekannte Grenzen / offen
 
 - Die neuen Elemente (Abgleich, Modell-Anzeige, Kostenbuch, Ziel-Satz) sind **nur kompiliert, nicht gespielt**: Layout, Überlappungen mit dem Hinweis-Balken und Lesbarkeit der Schilder über den Iglus prüft erst der Spieltest.
-- Das Kostenbuch steht im Notizbuch und kommt als Hinweis, wenn Kalles Umbau gebucht wird. Ein eigener Kommentar von Klara im Hub mit den Summen fehlt noch (Hub-Dialoge sind feste Texte).
+- Hub-Dialoge können jetzt gerechnete Werte einsetzen (`HubWorld.SetIdleNode` mit Werten, `Hud.Say(node, args)`); bisher nutzen das Klaras Kostenbuch und ZWILLIS Erkenntnis in MG1.
+- FB-09: Umbauten nach „Halle bauen“ kosten Muscheln und Stillstand, verändern aber nicht die Sterne und nicht das Budget für die Aufstellung – sonst könnte ein Umbau das Minigame unlösbar machen (Serien und Kosten nur als Bonus/Hinweis, nie als Strafe).
 
 - MG2 und MG3 sind über `GameRoot` in den Spielablauf eingehängt, laut `.agency/memory/context.md` aber noch nicht mit der Zielgruppe gespielt – der Spieltest ist zugleich ihr erster Praxistest.
 - Kosten im Kostenbuch sind Spielwerte, keine Siemens-Zahlen (MG1: 3 Tage je geschmolzenem Iglu, MG2: 5 Tage, MG3: 2 Tage – Block `costBook` in den Level-JSON). Ein echtes Frontloading-Beispiel im Transfer-Screen braucht eine freigegebene Quelle (docs/00 §3, Frage an Stefan in docs/09 §5).
@@ -79,3 +80,9 @@ Erfolg, erst tun, dann erklären. Umfang bewusst klein (L6): keine neuen Minigam
 | FB-06 | umgesetzt: Ziel-Satz unter der Phasenleiste für alle drei Minigames, Ding beim Weiterrücken. Häkchen-Zeichen gibt es in der eingebauten Schrift nicht; erledigte Schritte bleiben über die Farbe erkennbar | `phases[].goal` in `mg*_content_de.json`; `Hud.ShowPhases`; Test `test_every_phase_has_one_short_goal` |
 | FB-07 | umgesetzt: 14 Dialoge gekürzt | Test `test_no_dialogue_has_more_than_three_bubbles_in_a_row` |
 | FB-08 | offen – im Spieltest prüfen | – |
+| FB-09 | umgesetzt: In Schritt 6 erscheint nach dem ersten Stern „Halle bauen“ (Dialog `mg3_hall_ready`). Vorher ist jede Änderung kostenlos; danach ist jede gerechnete Änderung ein Umbau: Muscheln je geändertem Feld und ein Tag Stillstand (Level-JSON `costBook.rebuildCostPerTile`, `standstillDaysPerRebuild`), Klara bucht ihn (`mg3_rebuild`, danach Hinweis), Notizbuch-Zeile „deine Umbauten nach dem Bau“ | Kern `HallPlan`, `CostBook.RecordOwnRebuild` + `HallPlanTests`; Mutationen „vor dem Bau schon gebaut“ und „Umbau kostenlos“ werden rot; `FishFactoryMinigame.BuildHall` |
+| FB-10 | umgesetzt: MG1 – nach jedem Ergebnis mit Stern rechnet ZWILLI die Siedlung ohne Schneewälle und ohne je eine Laterne (Gleichgewicht ohne Schmelzen) und sagt, wie viel Grad die Wälle und eine Laterne bringen (erstes Mal Dialog `insight_*`, danach Hinweis). MG3 – nach Stern: welche Station die meiste Zeit arbeitet und welche am meisten wartet (aus der Auslastung) | Python `simref/settlement_insight.py`, Golden `insight_*`, C# `SettlementInsight` + `SettlementInsightTests`, Mutation „mit Schmelzen gerechnet“ wird rot; C# `FactoryInsight` + `FactoryInsightTests`, Mutation „ruhigste = vollste“ wird rot |
+| FB-11 | umgesetzt (Weiterrechnen ohne Limit gab es schon): einmaliger Hinweis `freePlayHint` nach dem ersten Stern in MG1, MG2, MG3 | `*Minigame.cs` |
+| FB-12 | umgesetzt: „Kurz nachgedacht“ zählt richtige Antworten beim ersten Versuch hintereinander (ab 2 als Zusatz unter der Rückmeldung), nach jedem Minigame Sterne-Serie im Hub ab 2, Notizbuch-Zeile „Serien“. Bestwerte bleiben, eine schwächere Wiederholung nimmt nichts weg | Kern `Streaks` + `StreaksTests`; `TransferScreen.Recall`, `GameRoot.AfterMinigame`, `Hud` |
+| FB-13 | geprüft, **anders umgesetzt**: Gemessen mit der Python-Referenz (Rückströmung = rote Felder) liegt der größte Wirbel bei grob, mittel und fein hinter dem Zug bei x ≈ 130–131; die kleinen Wirbel an den Wagenübergängen sind schwach (unter 1 % der Fahrtluft) und im Bild nicht zu sehen. Ein Wirbel „an anderer Stelle“ müsste erfunden werden. Was grob sichtbar verfälscht: Kalles Kiste und die runde Nase werden dieselbe Form (Widerstand je 4,61), fein 4,48 gegen 4,34 – diese Lektion zeigt Schritt 3 schon (`mg2ResSame`) | pytest `test_grob_cannot_tell_kalles_box_from_the_rounded_nose` |
+| Klara im Hub | umgesetzt: nach jedem Minigame erzählt Klara die Summen aus dem Kostenbuch (`hub_klara_costbook`) | `GameRoot.AfterMinigame`, `HubWorld.SetIdleNode` |

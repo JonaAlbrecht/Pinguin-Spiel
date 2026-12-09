@@ -49,7 +49,7 @@ Anforderungen und Prüfschritte stehen in [Spec 006](../specs/006-v0.3-interview
 | M8 | **Simulation liefert mehr als Ja/Nein:** Nach den Sternen zeigt ZWILLI eine Erkenntnis, die der Spieler nicht gesucht hat (z. B. MG1: „Der Schneewall im Norden bringt mehr als eine zusätzliche Laterne“; MG3: „Die Filetier-Station wartet 40 % der Zeit“). | L2 | B | docs/03 |
 | M9 | **Freies Ausprobieren nach dem Ziel:** Hat der Spieler ★ erreicht, kann er ohne Rundenlimit weitere Varianten rechnen (Bestwert bleibt). Zeigt: Das Modell steht, jede Variante ist billig. | L2, L5 | B | docs/01 §5 |
 | M10 | **Serien ohne Druck:** „Kurz nachgedacht“-Serie (richtige Antworten hintereinander) und Sterne-Serie über die Minigames. Keine Tages-Serie, solange das Spiel keine Speicherstände über Tage hat und docs/00 „kein Zeitdruck“ gilt. | L5 | C | docs/01 §7 |
-| M11 | **Rechengenauigkeit erleben (MG2):** In Schritt 3 zeigt ein zu grobes Raster einen Wirbel an der falschen Stelle; der Spieler sieht, dass die Rechnung „klappt“, aber nicht stimmt. Ergänzt M3 um die numerische Seite von L1. | L1 | C | docs/03 MG2 |
+| M11 | **Rechengenauigkeit erleben (MG2):** In Schritt 3 zeigt ein zu grobes Raster einen Wirbel an der falschen Stelle; der Spieler sieht, dass die Rechnung „klappt“, aber nicht stimmt. Ergänzt M3 um die numerische Seite von L1. **Stand 09.12.2026:** Das Modell zeigt den größten Wirbel bei grob und fein an derselben Stelle; umgesetzt ist darum die ehrliche Variante – bei grob werden Kalles Kiste und die runde Nase gleich (Spec 006 FB-13). | L1 | C | docs/03 MG2 |
 
 ### 4. Was wir bewusst nicht übernehmen
 
