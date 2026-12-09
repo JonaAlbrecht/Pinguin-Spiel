@@ -59,6 +59,7 @@ namespace SFE.Game
 
         // Besser machen
         private int _round, _runBest = -1;
+        private bool _freePlayShown;
         private bool _finished, _successShown, _solutionOffered, _hintShown;
         private DaysSummary _previous;
         private int _previousStars = -1;
@@ -835,6 +836,10 @@ namespace SFE.Game
                 _exampleButton.gameObject.SetActive(true);
                 yield return Hud.Say("mg3_solution");
             }
+            // Spec 006 FB-10: Nach den Sternen sagt ZWILLI, was die Rechnung sonst noch zeigt – wer schuftet, wer wartet.
+            if (stars >= 1 && FactoryInsight.TryFrom(sim.Result(), out var insight))
+                Hud.Toast(Data.Ui("insightFactory", StageName(insight.Busiest), insight.BusyShare * 100,
+                    StageName(insight.Idlest), insight.IdleShare * 100), 8f);
 
             bool closed = false;
             AddResultButtons(panel, () => closed = true, () => { closed = true; _finished = true; });
@@ -849,6 +854,8 @@ namespace SFE.Game
             UpdateToolbar();
             _mainButton.interactable = true;
             _editing = true;
+            // Spec 006 FB-11: Nach dem ersten Stern einmal sagen, dass Weiterprobieren nichts kostet.
+            if (_runBest >= 1 && !_freePlayShown) { _freePlayShown = true; Hud.Toast(Data.Ui("freePlayHint"), 6f); }
         }
 
         /// <summary>Tipp nach Runde 2 ohne Stern – passend zu dem, was schiefging.</summary>

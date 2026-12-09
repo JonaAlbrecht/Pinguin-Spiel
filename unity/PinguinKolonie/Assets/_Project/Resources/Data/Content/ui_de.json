@@ -97,6 +97,11 @@
   "costBook_mg1": "Siedlung",
   "costBook_mg2": "Polar-Express",
   "costBook_mg3": "Fischfabrik",
+  "insightToastBoth": "ZWILLI: Ohne Wälle {0:0.0} Grad kälter, eine Laterne bringt {1:0.0} Grad.",
+  "insightToastWalls": "ZWILLI: Ohne deine Wälle wären die Iglus {0:0.0} Grad kälter.",
+  "insightToastLanterns": "ZWILLI: Eine Laterne bringt deinen Iglus im Schnitt {0:0.0} Grad.",
+  "insightFactory": "ZWILLI hat mitgezählt: {0} arbeitet {1:0}% der Schicht, {2} wartet {3:0}% der Zeit. Dort lohnt sich Hilfe am meisten.",
+  "freePlayHint": "Geschafft! Jetzt darfst du frei ausprobieren: Ändere etwas und rechne noch einmal. Das kostet nichts.",
 
   "toolIgloo": "Iglu  {0}/{1}",
   "toolLantern": "Laterne  {0}/{1}",

@@ -60,7 +60,7 @@ namespace SFE.Game
         private int _round;
         /// <summary>Beste Sterne dieses Durchlaufs – steuert Friedas Tipps. Die beste Runde über alle Durchläufe liegt im GameState.</summary>
         private int _runBest = -1;
-        private bool _successShown;
+        private bool _successShown, _insightShown, _freePlayShown;
         private bool _solutionOffered;
         private bool _balanceHintShown;
         private bool _finished;
@@ -996,6 +996,7 @@ namespace SFE.Game
                 _balanceHintShown = true;
                 yield return Hud.Say("balance_hint");
             }
+            if (r.Stars >= 1) yield return ShowInsight(planned);
 
             bool closed = false;
             AddResultButtons(panel, () => closed = true, () => { closed = true; _finished = true; });
@@ -1005,6 +1006,29 @@ namespace SFE.Game
             _previous = r;
             if (_finished) yield break;
             RestorePlanned(planned);
+            // Spec 006 FB-11: Nach dem ersten Stern einmal sagen, dass Weiterprobieren nichts kostet.
+            if (_runBest >= 1 && !_freePlayShown) { _freePlayShown = true; Hud.Toast(Data.Ui("freePlayHint"), 6f); }
+        }
+
+        /// <summary>
+        /// Spec 006 FB-10: Nach den Sternen rechnet ZWILLI die Siedlung noch ohne Wälle und ohne je eine Laterne und
+        /// sagt, was das bringt – beim ersten Mal als Gespräch, danach kurz eingeblendet.
+        /// </summary>
+        private IEnumerator ShowInsight(string[] planned)
+        {
+            var ins = SettlementInsight.Compute(SettlementGrid.FromRows(planned), _level, _mats);
+            bool walls = ins.Walls > 0 && ins.WallGain > 0.05, lanterns = ins.Lanterns > 0 && ins.LanternGain > 0.05;
+            if (!walls && !lanterns) yield break;
+            if (!_insightShown)
+            {
+                _insightShown = true;
+                if (walls && lanterns) yield return Hud.Say("insight_both", ins.WallGain, ins.LanternGain, ins.LanternsLikeWalls);
+                else if (walls) yield return Hud.Say("insight_walls", ins.WallGain);
+                else yield return Hud.Say("insight_lanterns", ins.LanternGain);
+            }
+            else if (walls && lanterns) Hud.Toast(Data.Ui("insightToastBoth", ins.WallGain, ins.LanternGain), 6f);
+            else if (walls) Hud.Toast(Data.Ui("insightToastWalls", ins.WallGain), 6f);
+            else Hud.Toast(Data.Ui("insightToastLanterns", ins.LanternGain), 6f);
         }
 
         /// <summary>Zurück zum geplanten Aufbau – im Computer ist nichts wirklich geschmolzen.</summary>

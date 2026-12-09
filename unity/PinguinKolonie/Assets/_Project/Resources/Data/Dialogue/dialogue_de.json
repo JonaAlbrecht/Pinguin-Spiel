@@ -400,6 +400,57 @@
       ]
     },
     {
+      "id": "insight_both",
+      "lines": [
+        {
+          "speaker": "zwilli",
+          "text": "Ich habe nachgerechnet: Ohne deine Schneewälle wären die Iglus {0:0.0} Grad kälter. Eine Laterne bringt ihnen {1:0.0} Grad."
+        },
+        {
+          "speaker": "zwilli",
+          "text": "Alle Wälle zusammen helfen also so viel wie etwa {2:0.0} Laternen."
+        },
+        {
+          "speaker": "frieda",
+          "text": "Im Dorf hätten wir dafür alles abreißen müssen. Im Computer kostet so ein Vergleich nur einen Klick."
+        }
+      ]
+    },
+    {
+      "id": "insight_walls",
+      "lines": [
+        {
+          "speaker": "zwilli",
+          "text": "Ich habe deine Siedlung im Computer noch ein paarmal gerechnet, mit kleinen Änderungen."
+        },
+        {
+          "speaker": "zwilli",
+          "text": "Ohne deine Schneewälle wären die Iglus im Schnitt {0:0.0} Grad kälter."
+        },
+        {
+          "speaker": "frieda",
+          "text": "Im Dorf hätten wir dafür alles abreißen müssen. Im Computer kostet so ein Vergleich nur einen Klick."
+        }
+      ]
+    },
+    {
+      "id": "insight_lanterns",
+      "lines": [
+        {
+          "speaker": "zwilli",
+          "text": "Ich habe deine Siedlung im Computer noch ein paarmal gerechnet, mit kleinen Änderungen."
+        },
+        {
+          "speaker": "zwilli",
+          "text": "Jede Laterne bringt deinen Iglus im Schnitt {0:0.0} Grad. Schneewälle hast du keine gebaut."
+        },
+        {
+          "speaker": "frieda",
+          "text": "Im Dorf hätten wir dafür alles abreißen müssen. Im Computer kostet so ein Vergleich nur einen Klick."
+        }
+      ]
+    },
+    {
       "id": "phase5_intro",
       "lines": [
         {

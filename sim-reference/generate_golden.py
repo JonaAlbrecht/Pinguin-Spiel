@@ -8,7 +8,7 @@ import json
 import random
 from pathlib import Path
 
-from simref import settlement, settlement_calibration, settlement_pair, settlement_wave
+from simref import settlement, settlement_calibration, settlement_insight, settlement_pair, settlement_wave
 from simref.cases import MELT_TWO_PASSES, SINGLE_WALL
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -138,6 +138,20 @@ def main() -> None:
                             "fits": p.fits} for p in preds]}
     (out / "calibration_settlement.json").write_text(json.dumps(doc, indent=1), encoding="utf-8")
     print("calibration_settlement: passt bei Wind", [p.wind for p in preds if p.fits])
+
+    # ZWILLIS Erkenntnis nach den Sternen (Spec 006 FB-10): was Schneewälle und Laternen den Iglus bringen.
+    cases = {}
+    for name, tiles, *rest in settlement_cases(level, mats):
+        if name in ("hint", "hint_with_walls", "random_1", "random_2", "random_3", "kalle"):
+            cases[name] = tiles
+    for name, tiles in cases.items():
+        ins = settlement_insight.compute(tiles, level, mats)
+        doc = {"case": f"insight_{name}", "tolerance": 1e-6, "tiles": tiles,
+               "igloos": ins.igloos, "walls": ins.walls, "lanterns": ins.lanterns,
+               "wallGain": round(ins.wall_gain, 10), "lanternGain": round(ins.lantern_gain, 10),
+               "lanternsLikeWalls": round(ins.lanterns_like_walls, 10)}
+        (out / f"insight_{name}.json").write_text(json.dumps(doc, indent=1), encoding="utf-8")
+        print(f"insight_{name}: Wälle {ins.wall_gain:.2f}, Laterne {ins.lantern_gain:.2f}")
 
     # Weitere Minigames bringen eigene Erzeuger mit: simref/golden_<name>.py mit generate(golden_dir, data_dir).
     # So ändern parallele Pakete nicht dieselbe Datei.

@@ -49,7 +49,7 @@ namespace SFE.Game
         private GameObject _infoPanel;
         private int _round;
         private int _runBest = -1;
-        private bool _successShown, _oneStarShown, _solutionOffered, _finished;
+        private bool _successShown, _oneStarShown, _solutionOffered, _finished, _freePlayShown;
         private TrainResult _previous;
         private TrainRun _lastRun;
 
@@ -742,6 +742,8 @@ namespace SFE.Game
             UpdateToolbar();
             _simulateButton.interactable = true;
             _editing = true;
+            // Spec 006 FB-11: Nach dem ersten Stern einmal sagen, dass Weiterprobieren nichts kostet.
+            if (_runBest >= 1 && !_freePlayShown) { _freePlayShown = true; Hud.Toast(Data.Ui("freePlayHint"), 6f); }
         }
 
         /// <summary>Es zählt die beste Runde – auch über „nochmal“ hinweg (wie MG1 F-02).</summary>

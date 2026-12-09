@@ -129,7 +129,10 @@ namespace SFE.Game
         }
 
         /// <summary>Spielt einen Dialogknoten aus dialogue_de.json ab; jede Zeile wartet auf Klick.</summary>
-        public IEnumerator Say(string nodeId)
+        public IEnumerator Say(string nodeId) => Say(nodeId, null);
+
+        /// <summary>Wie <see cref="Say(string)"/>, setzt aber gerechnete Werte in die Zeilen ein ({0}, {1}, …).</summary>
+        public IEnumerator Say(string nodeId, params object[] args)
         {
             if (!_data.Dialogue.TryGetValue(nodeId, out var lines))
             {
@@ -151,7 +154,7 @@ namespace SFE.Game
                     _speaker.color = sp.Color;
                 }
                 else _speaker.text = line.Speaker;
-                _line.text = line.Text;
+                _line.text = args == null || args.Length == 0 ? line.Text : string.Format(GameData.German, line.Text, args);
                 if (line.Speaker == "zwilli") Sfx.Speak(ZwilliGlitch);
                 else Sfx.Play(Sfx.Sound.Click, 0.4f);
                 _advance = false;
