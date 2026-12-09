@@ -12,8 +12,7 @@
     {
       "id": "mg3_hall_intro",
       "lines": [
-        { "speaker": "olaf", "text": "Ahoi, Pip! Willkommen in meiner Fischfabrik an der Küste." },
-        { "speaker": "olaf", "text": "Die Kutter liefern, der Zug bringt Nachschub – aber die Kisten stapeln sich, und das Sushi für die Siedlung kommt zu spät!" },
+        { "speaker": "olaf", "text": "Ahoi, Pip! Die Kutter liefern, der Zug bringt Nachschub – aber die Kisten stapeln sich, und das Sushi für die Siedlung kommt zu spät!" },
         { "speaker": "pip", "text": "Wo hakt es denn?" },
         { "speaker": "olaf", "text": "Wenn ich das wüsste! Der Fisch wird sortiert, filetiert, verpackt – und die Robo-Robben tragen die Kisten herum." }
       ]
@@ -30,8 +29,7 @@
       "lines": [
         { "speaker": "olaf", "text": "Noch weniger Sushi als vorher! Und die Robo-Robben stehen sich gegenseitig im Weg." },
         { "speaker": "kalle", "text": "Hm. Mehr Robben, mehr Gedränge. Das hab ich nicht kommen sehen." },
-        { "speaker": "frieda", "text": "Ein ganzer Tag Arbeit und viel verdorbener Fisch. Probieren wir so etwas lieber erst im Computer aus." },
-        { "speaker": "frieda", "text": "Komm mit ins Labor, Pip. ZWILLI baut die Fabrik nach – dort kostet ein Fehlversuch nichts." }
+        { "speaker": "frieda", "text": "Ein ganzer Tag Arbeit und viel verdorbener Fisch. Komm mit ins Labor, Pip: Dort kostet ein Fehlversuch nichts." }
       ]
     },
     {

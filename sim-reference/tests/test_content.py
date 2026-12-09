@@ -47,6 +47,16 @@ def test_new_characters_each_have_a_hub_line(dialogue):
     assert {"hub_theo", "hub_klara", "hub_flocke"} <= ids
 
 
+MAX_BUBBLES_IN_A_ROW = 3
+
+
+def test_no_dialogue_has_more_than_three_bubbles_in_a_row(dialogue):
+    """Erst tun, dann erklären (Interview Stefan L5, docs/00 Regel 8, Spec 006 FB-07): Nach höchstens drei
+    Sprechblasen handelt der Spieler wieder. Längere Knoten werden gekürzt oder mit einer Handlung geteilt."""
+    too_long = {n["id"]: len(n["lines"]) for n in dialogue["nodes"] if len(n["lines"]) > MAX_BUBBLES_IN_A_ROW}
+    assert not too_long, too_long
+
+
 def test_no_line_claims_the_computer_is_exact(dialogue):
     """Review zu PR #2: „genau voraus“ widersprach Lernziel 5 – ein Modell ist eine Vereinfachung."""
     for n in dialogue["nodes"]:

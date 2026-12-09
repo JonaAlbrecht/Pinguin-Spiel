@@ -48,11 +48,7 @@
       "lines": [
         {
           "speaker": "grete",
-          "text": "Brrr! Spürst du den Wind, Pip? Früher sind wir bei jedem Sturm eng zusammengerückt und haben uns im Huddle gegenseitig gewärmt."
-        },
-        {
-          "speaker": "grete",
-          "text": "Heute haben wir dafür Iglus und Strom."
+          "text": "Brrr! Spürst du den Wind, Pip? Früher haben wir uns bei jedem Sturm im Huddle gewärmt. Heute haben wir dafür Iglus und Strom."
         },
         {
           "speaker": "frieda",
@@ -69,31 +65,15 @@
       "lines": [
         {
           "speaker": "frieda",
-          "text": "Wie pendelt sich ein Iglu ein? Das rechnen wir jetzt einmal mit Zahlen nach – mit nur zwei Feldern."
+          "text": "Wie pendelt sich ein Iglu ein? Wir rechnen es mit zwei Feldern nach: links eine Laterne, rechts ein Iglu, beide so kalt wie die Luft."
         },
         {
           "speaker": "frieda",
-          "text": "Links eine Laterne, rechts ein Iglu. Beide sind so kalt wie die Luft. Jetzt schalten wir die Laterne an."
-        },
-        {
-          "speaker": "pip",
-          "text": "Und wie wird das Iglu warm?"
+          "text": "In jedem Zeitschritt gilt die Regel oben. Sie geht wie ein Sparschwein: Was drin ist, plus was dazukommt, minus was rausgeht."
         },
         {
           "speaker": "frieda",
-          "text": "Schritt für Schritt. In jedem Zeitschritt gilt dieselbe Regel – sie steht oben."
-        },
-        {
-          "speaker": "frieda",
-          "text": "Die Regel funktioniert wie ein Sparschwein: Was schon drin ist, plus was dazukommt, minus was rausgeht – das ist der neue Stand."
-        },
-        {
-          "speaker": "frieda",
-          "text": "Dazu kommt Wärme, die ein Feld selbst erzeugt, und Wärme vom Nachbarfeld. Weg geht die Wärme, die der Wind mitnimmt."
-        },
-        {
-          "speaker": "frieda",
-          "text": "Drück auf „Nächster Zeitschritt“ – dann siehst du die Regel bei der Arbeit."
+          "text": "Dazu kommt Wärme, die ein Feld selbst erzeugt, und Wärme vom Nachbarn. Weg geht, was der Wind mitnimmt. Drück auf „Nächster Zeitschritt“!"
         }
       ]
     },
@@ -119,15 +99,7 @@
         },
         {
           "speaker": "frieda",
-          "text": "Genau. Je wärmer das Iglu schon ist, desto kleiner der Unterschied zur Laterne – und desto weniger Wärme fließt hinüber."
-        },
-        {
-          "speaker": "frieda",
-          "text": "Irgendwann ändert sich fast nichts mehr: Rein und raus halten sich die Waage. Das ist der Gleichgewichtspunkt."
-        },
-        {
-          "speaker": "frieda",
-          "text": "So rechnet man Wärme aus: kleine Zeitschritte, immer dieselbe Regel. Für zwei Felder geht das noch im Kopf."
+          "text": "Genau: Je wärmer das Iglu, desto kleiner der Unterschied zur Laterne. Bald halten sich rein und raus die Waage: der Gleichgewichtspunkt."
         },
         {
           "speaker": "zwilli",
@@ -140,27 +112,15 @@
       "lines": [
         {
           "speaker": "frieda",
-          "text": "Willkommen im Simulationslabor! Hast du schon mal etwas mit Technik gemacht?"
-        },
-        {
-          "speaker": "pip",
-          "text": "Ehrlich gesagt: noch nie."
+          "text": "Willkommen im Simulationslabor! Noch nie etwas mit Technik gemacht? Perfekt – dann erklären wir es so, dass es jeder versteht."
         },
         {
           "speaker": "frieda",
-          "text": "Perfekt. Dann erklären wir es so, dass es jeder versteht."
-        },
-        {
-          "speaker": "frieda",
-          "text": "Das ist ZWILLI, unser Simulationsprogramm. Noch flackert es ein bisschen."
+          "text": "Das ist ZWILLI, unser Simulationsprogramm. Noch flackert es ein bisschen. Unser Auftrag: Iglus gemütlich warm – aber nichts schmilzt."
         },
         {
           "speaker": "zwilli",
           "text": "H-h-hallo! *bzzt* Ich rechne Dinge aus, bevor man sie baut."
-        },
-        {
-          "speaker": "frieda",
-          "text": "Unser Auftrag: eine Siedlung mit Iglus und Laternen. Gemütlich warm – aber nichts darf schmelzen."
         }
       ]
     },
@@ -173,19 +133,11 @@
         },
         {
           "speaker": "kalle",
-          "text": "Planen? Rechnen? Ach was, ich mach das einfach!"
-        },
-        {
-          "speaker": "kalle",
-          "text": "Kalt? Dann mehr Laternen! Eine pro Iglu, zwei pro Iglu – viel hilft viel!"
+          "text": "Planen? Ach was! Kalt? Dann mehr Laternen – eine pro Iglu, zwei pro Iglu. Viel hilft viel, wird schon halten!"
         },
         {
           "speaker": "frieda",
           "text": "Kalle, warte …"
-        },
-        {
-          "speaker": "kalle",
-          "text": "Wird schon halten!"
         }
       ]
     },
@@ -198,23 +150,11 @@
         },
         {
           "speaker": "frieda",
-          "text": "Zu viele Laternen, zu dicht am Iglu – so viel Wärme hält kein Schnee aus."
+          "text": "Zu viele Laternen, zu dicht am Iglu – so viel Wärme hält kein Schnee aus. Pip, lass uns die Siedlung erst im Computer ausprobieren."
         },
         {
           "speaker": "frieda",
-          "text": "Pip, bevor wir noch mehr Iglus versenken: Lass uns die Siedlung erst im Computer ausprobieren."
-        },
-        {
-          "speaker": "pip",
-          "text": "Im Computer? Und wozu soll das gut sein?"
-        },
-        {
-          "speaker": "frieda",
-          "text": "Man sieht vorher, was passiert – ohne dass etwas kaputtgeht. Ich zeige es dir in sechs kleinen Schritten."
-        },
-        {
-          "speaker": "frieda",
-          "text": "Komm mit ins Labor. Dort wartet ZWILLI."
+          "text": "Da sieht man vorher, was passiert – ohne dass etwas kaputtgeht. Komm mit ins Labor, dort wartet ZWILLI."
         }
       ]
     },
@@ -352,11 +292,7 @@
         },
         {
           "speaker": "theo",
-          "text": "Ich hab bei Kalle nachgemessen. Fast so wie gerechnet – aber nicht ganz."
-        },
-        {
-          "speaker": "frieda",
-          "text": "Richtig, Theo. Unser Modell ist stark vereinfacht. Darum misst man im Zweifel nach."
+          "text": "Ich hab bei Kalle nachgemessen: fast so wie gerechnet, aber nicht ganz. Das Modell ist stark vereinfacht – darum misst man nach."
         },
         {
           "speaker": "kalle",
@@ -369,11 +305,7 @@
       "lines": [
         {
           "speaker": "zwilli",
-          "text": "*bzzt* Ihr kennt mich schon. Aber wisst ihr, was ich bin? Der Zwilling eurer Siedlung – nur im Computer."
-        },
-        {
-          "speaker": "zwilli",
-          "text": "In mir könnt ihr alles ausprobieren. Hier schmilzt nichts wirklich, und keiner kriegt nasse Füße."
+          "text": "*bzzt* Wisst ihr, was ich bin? Der Zwilling eurer Siedlung – nur im Computer. In mir schmilzt nichts wirklich."
         },
         {
           "speaker": "frieda",
@@ -406,16 +338,12 @@
           "text": "Oh. Mit Wind frieren alle vier."
         },
         {
-          "speaker": "frieda",
-          "text": "Darum gehört der Wind ins Modell. Lässt man etwas Wichtiges weg, stimmt die Vorhersage nicht."
-        },
-        {
           "speaker": "flocke",
           "text": "Und warum frieren sie mit Wind?"
         },
         {
           "speaker": "frieda",
-          "text": "Der Wind trägt die Wärme weg – wie eine zweite Waagschale, die nach unten zieht."
+          "text": "Der Wind trägt die Wärme weg – wie eine Waagschale, die nach unten zieht. Lässt man ihn im Modell weg, stimmt die Vorhersage nicht."
         }
       ]
     },
@@ -424,11 +352,7 @@
       "lines": [
         {
           "speaker": "frieda",
-          "text": "Schritt 5: Besser machen. Jetzt bist du dran!"
-        },
-        {
-          "speaker": "frieda",
-          "text": "Baue eine Siedlung, in der mindestens zwölf Iglus gemütlich sind. Der Strom reicht für zehn Laternen."
+          "text": "Schritt 5: Besser machen – jetzt bist du dran! Mindestens zwölf Iglus sollen gemütlich sein. Der Strom reicht für zehn Laternen."
         },
         {
           "speaker": "klara",

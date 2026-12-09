@@ -7,15 +7,12 @@
     { "id": "mg2_kalle_intro", "lines": [
       { "speaker": "tilda", "text": "Die Fischer warten an der Küste. Mein Zug soll sie hinbringen – aber gegen den Wind der Tundra kommt er nicht an." },
       { "speaker": "kalle", "text": "Kein Problem! Ich hab einen riesigen Schlitten mit Motor gebaut. Vorne schön flach – da passt viel rein!" },
-      { "speaker": "pip", "text": "Und der Gegenwind?" },
-      { "speaker": "kalle", "text": "Ach was. Viel Motor hilft viel! Achtung, er fährt los!" }
+      { "speaker": "kalle", "text": "Gegenwind? Ach was. Viel Motor hilft viel! Achtung, er fährt los!" }
     ]},
     { "id": "mg2_kalle_after", "lines": [
       { "speaker": "kalle", "text": "Er fährt … ein bisschen. Na ja. Fast." },
       { "speaker": "tilda", "text": "Bei dem Tempo sind die Fischer alt und grau, bevor wir ankommen." },
-      { "speaker": "frieda", "text": "Die flache Front stemmt sich gegen den Wind wie eine Wand. Stellen wir den Zug lieber erst im Computer in den Wind." },
-      { "speaker": "pip", "text": "Wie in einem Windkanal?" },
-      { "speaker": "frieda", "text": "Genau – nur ohne Kanal. Ab ins Labor, ZWILLI wartet schon." }
+      { "speaker": "frieda", "text": "Die flache Front stemmt sich gegen den Wind wie eine Wand. Stellen wir den Zug lieber erst im Computer in den Wind – ab ins Labor!" }
     ]},
     { "id": "mg2_intro", "lines": [
       { "speaker": "zwilli", "text": "W-willkommen im Windkanal! Ich bin der Zwilling eures Zuges – nur im Computer." },
