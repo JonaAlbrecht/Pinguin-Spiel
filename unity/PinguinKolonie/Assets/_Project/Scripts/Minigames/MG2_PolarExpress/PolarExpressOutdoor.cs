@@ -36,17 +36,18 @@ namespace SFE.Game
             Prims.SetSurface(Prims.Make(PrimitiveType.Cylinder, t, new Vector3(0, -0.05f, 0), new Vector3(120, 0.1f, 120), Palette.Mg2Tundra, "Tundra"),
                 ArtStyle.Surface.Snow);
             // Gleis: zwei Schienen auf Schwellen
-            foreach (float z in new[] { -0.4f, 0.4f })
-                Prims.Make(PrimitiveType.Cube, t, new Vector3(0, 0.06f, z), new Vector3(90, 0.07f, 0.07f), Palette.Mg2Rail, "Rail");
-            for (float x = -45; x <= 45; x += 0.9f)
-                Prims.Make(PrimitiveType.Cube, t, new Vector3(x, 0.02f, 0), new Vector3(0.22f, 0.04f, 1.2f), Palette.Mg2Sleeper, "Sleeper");
+            var track = new GameObject("Track").transform;
+            track.SetParent(t, false);
+            foreach (float x in new[] { -0.4f, 0.4f }) Props.Rail(track, new Vector3(x, 0.06f, 0), 90f, Palette.Mg2Rail);
+            for (float z = -45; z <= 45; z += 0.9f) Props.Sleeper(track, new Vector3(0, 0.01f, z), 1.2f, Palette.Mg2Sleeper);
+            Prims.Merge(track);
+            track.localRotation = Quaternion.Euler(0, 90f, 0);
             for (int i = 0; i < 26; i++)
             {
                 float x = -30 + (float)_rnd.NextDouble() * 60, z = 3 + (float)_rnd.NextDouble() * 14;
                 if (i % 2 == 0) z = -z - 2f;
                 float s = 0.6f + (float)_rnd.NextDouble() * 1.4f;
-                Prims.SetSurface(Prims.Make(PrimitiveType.Sphere, t, new Vector3(x, 0, z), new Vector3(s * 1.5f, s * 0.6f, s), Palette.Snow, "SnowPile"),
-                    ArtStyle.Surface.Snow);
+                Props.SnowMound(t, new Vector3(x, 0, z), new Vector3(s * 1.7f, s * 0.6f, s * 1.2f), i);
             }
             // Schnee im Gegenwind: von links nach rechts, schnelle Flocken ziehen Striche (ADR-32)
             RenderLook.AddOutdoor(gameObject);
@@ -71,7 +72,7 @@ namespace SFE.Game
         /// <summary>Kalles Schlitten in echt: flache Front, großer Motor – im Gegenwind fast Stillstand. Danach ein Foto.</summary>
         public IEnumerator PlayKalleAttempt(Mg2Progress progress)
         {
-            var sled = BuildSled();
+            var sled = Props.KalleSled(transform);
             sled.localPosition = new Vector3(3f, 0, 0);
             Stand("Tilda", Prims.Look.Tilda, new Vector3(-1.5f, 0, -2.2f), 160f, "tilda");
             var kalle = Stand("Kalle", Prims.Look.Kalle, new Vector3(4.5f, 0, -2.4f), 200f, null);
@@ -103,22 +104,6 @@ namespace SFE.Game
             yield return _root.Hud.FadeOut();
         }
 
-        /// <summary>Kalles Schlitten: Kasten mit flacher Front, Motor obendrauf, Kufen.</summary>
-        private Transform BuildSled()
-        {
-            var root = new GameObject("KalleSled").transform;
-            root.SetParent(transform, false);
-            Prims.Make(PrimitiveType.Cube, root, new Vector3(0, 0.12f, -0.35f), new Vector3(3.4f, 0.08f, 0.1f), Palette.Mg2Rail, "Runner");
-            Prims.Make(PrimitiveType.Cube, root, new Vector3(0, 0.12f, 0.35f), new Vector3(3.4f, 0.08f, 0.1f), Palette.Mg2Rail, "Runner");
-            Prims.Make(PrimitiveType.Cube, root, new Vector3(0, 0.95f, 0), new Vector3(3.2f, 1.6f, 1.3f), Palette.Mg2Sled, "Box");
-            Prims.Make(PrimitiveType.Cube, root, new Vector3(-1.62f, 0.95f, 0), new Vector3(0.06f, 1.6f, 1.32f), Palette.Mg2SledFront, "FlatFront");
-            Prims.Make(PrimitiveType.Cube, root, new Vector3(0.6f, 2.05f, 0), new Vector3(1.0f, 0.6f, 0.9f), Palette.Mg2Motor, "Motor");
-            Prims.Make(PrimitiveType.Cylinder, root, new Vector3(0.9f, 2.6f, 0), new Vector3(0.25f, 0.35f, 0.25f), Palette.Mg2Smoke, "Chimney");
-            for (int i = 0; i < 3; i++)
-                Prims.Make(PrimitiveType.Cube, root, new Vector3(-0.8f + i * 0.8f, 1.2f, -0.66f), new Vector3(0.45f, 0.4f, 0.02f), Palette.Mg2Window, "Window");
-            return root;
-        }
-
         // ---------- Pips Zug fährt ----------
 
         /// <summary>
@@ -127,9 +112,9 @@ namespace SFE.Game
         /// </summary>
         public IEnumerator PlayPlayerTrain(TrainShape shape, PolarExpressLevel level, TrainResult result)
         {
-            var sled = BuildSled();
+            var sled = Props.KalleSled(transform);
             sled.localPosition = new Vector3(8f, 0, 3.2f);
-            var train = BuildTrain(shape, level);
+            var train = Props.OutdoorTrain(transform, shape, level, Meter);
             train.localPosition = new Vector3(4f, 0, 0);
             Stand("Tilda", Prims.Look.Tilda, new Vector3(-2f, 0, -2.4f), 160f, "tilda");
             Stand("Kalle", Prims.Look.Kalle, new Vector3(6f, 0, 2.0f), 200f, null);
@@ -148,32 +133,6 @@ namespace SFE.Game
             }
             yield return _root.Hud.Say("mg2_train_gone");
             yield return _root.Hud.FadeOut();
-        }
-
-        /// <summary>Pips Zug draußen: Scheiben entlang der Dachlinie (dieselbe Form wie im Windkanal), Petrol-Streifen.</summary>
-        private Transform BuildTrain(TrainShape shape, PolarExpressLevel level)
-        {
-            var root = new GameObject("PolarExpress").transform;
-            root.SetParent(transform, false);
-            const float step = 2f;
-            for (double x = level.Start; x < level.End; x += step)
-            {
-                double xc = x + step / 2;
-                double h = TrainGeometry.Profile(shape, level, xc);
-                if (h <= 0) continue;
-                int t = TrainGeometry.TransitionAt(level, xc);
-                bool open = t >= 0 && !shape.Covered[t];
-                float lx = (float)(xc - level.Start) * Meter, hh = (float)h * Meter;
-                Prims.Make(PrimitiveType.Cube, root, new Vector3(lx, 0.15f + hh / 2f, 0), new Vector3(step * Meter, hh, 1.1f),
-                    open ? Palette.Mg2TransitionOpen : Palette.Mg2TrainOutside, "Slice");
-                if (t < 0 && h >= level.Headroom * level.Height)
-                {
-                    Prims.Make(PrimitiveType.Cube, root, new Vector3(lx, 0.15f + hh * 0.35f, -0.56f), new Vector3(step * Meter, 0.08f, 0.02f), Palette.Mg2TrainStripe, "Stripe");
-                    if (((int)(x - level.Start) / (int)step) % 3 == 1)
-                        Prims.Make(PrimitiveType.Cube, root, new Vector3(lx, 0.15f + hh * 0.68f, -0.56f), new Vector3(0.12f, 0.2f, 0.02f), Palette.Mg2Window, "Window");
-                }
-            }
-            return root;
         }
 
         /// <summary>Foto der aktuellen Ansicht ohne Oberfläche (wie <c>HubWorld.Photo</c>).</summary>

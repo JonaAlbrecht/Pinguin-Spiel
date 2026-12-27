@@ -143,8 +143,7 @@ namespace SFE.Game
                 float s = 0.6f + (float)rnd.NextDouble() * 1.2f;
                 var at = new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r);
                 if (Vector3.Distance(at, KallePlot) < 3.4f + s) continue; // Platz für Kalles Siedlung
-                Prims.SetSurface(Prims.Make(PrimitiveType.Sphere, t, new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r), new Vector3(s * 1.4f, s * 0.7f, s),
-                    Palette.Snow, "SnowPile"), ArtStyle.Surface.Snow);
+                Props.SnowMound(t, at, new Vector3(s * 1.6f, s * 0.7f, s * 1.2f), i).transform.localRotation = Quaternion.Euler(0, i * 47f, 0);
             }
 
             // Schild mit Siemens-Geschäft (docs/00 Abschnitt 4, Berührungspunkt 1)
@@ -152,8 +151,7 @@ namespace SFE.Game
             sign.SetParent(t, false);
             sign.localPosition = new Vector3(3.6f, 0, 6.5f);
             sign.localRotation = Quaternion.Euler(0, 200, 0);
-            Prims.Make(PrimitiveType.Cylinder, sign, new Vector3(0, 0.8f, 0), new Vector3(0.12f, 0.8f, 0.12f), Palette.Wood, "Post");
-            Prims.Make(PrimitiveType.Cube, sign, new Vector3(0, 1.75f, 0), new Vector3(2.8f, 1.1f, 0.08f), Palette.SignBoard, "Board");
+            Props.SignBoard(sign, 1.75f, 2.8f, 1.1f);
             var l1 = Prims.Label(sign, ui.Ui("signPlaza"), new Vector3(0, 2.0f, -0.06f), 0.05f, Palette.Text);
             l1.transform.localRotation = Quaternion.Euler(0, 180, 0);
             var l2 = Prims.Label(sign, ui.Ui("signBusiness"), new Vector3(0, 1.6f, -0.06f), 0.028f, Palette.SignAccent);
@@ -169,7 +167,9 @@ namespace SFE.Game
             site.SetParent(t, false);
             site.localPosition = new Vector3(-7f, 0, -2f);
             for (int i = 0; i < 4; i++)
-                Prims.Make(PrimitiveType.Cube, site, new Vector3(i % 2 * 0.9f, 0.35f + i / 2 * 0.7f, 0), Vector3.one * 0.7f, Palette.Crate, "Crate");
+                Props.Crate(site, new Vector3(i % 2 * 0.9f, 0.35f + i / 2 * 0.7f, 0), Vector3.one * 0.7f, Palette.Crate, 4)
+                    .transform.localRotation = Quaternion.Euler(0, i * 7f % 11f - 5f, 0); // von Hand gestapelt, nicht ausgerichtet
+            for (int i = 0; i < 2; i++) Props.SnowCap(site, new Vector3(i * 0.9f, 1.4f, 0), 0.66f, 0.66f, 0.09f);
             Prims.Lantern(site, 1f, false).transform.localPosition = new Vector3(1.8f, 0, 0.5f);
             Prims.Lantern(site, 1f, false).transform.localPosition = new Vector3(2.3f, 0, -0.2f);
 
@@ -187,18 +187,18 @@ namespace SFE.Game
             for (int side = -1; side <= 1; side += 2)
             {
                 // Das alte Stück am Bahnsteig liegt eben auf dem Eis, danach folgen die Schienen der Höhe in kurzen Stücken.
-                Prims.Make(PrimitiveType.Cube, track, new Vector3(side * 0.45f, 0.06f, 0), new Vector3(0.08f, 0.08f, 2f * start), Palette.LanternPole, "Rail");
+                Props.Rail(track, new Vector3(side * 0.45f, 0.06f, 0), 2f * start, Palette.LanternPole);
                 for (float s0 = start; s0 < end; s0 += ArtStyle.Landscape.TrackPiece)
                 {
                     float s1 = Mathf.Min(s0 + ArtStyle.Landscape.TrackPiece, end);
                     float h0 = ArcticLandscape.TrackHeight(s0), h1 = ArcticLandscape.TrackHeight(s1);
-                    var rail = Prims.Make(PrimitiveType.Cube, track, new Vector3(side * 0.45f, 0.5f * (h0 + h1) + 0.06f, 0.5f * (s0 + s1)),
-                        new Vector3(0.08f, 0.08f, Mathf.Sqrt((s1 - s0) * (s1 - s0) + (h1 - h0) * (h1 - h0)) + 0.02f), Palette.LanternPole, "Rail");
+                    var rail = Props.Rail(track, new Vector3(side * 0.45f, 0.5f * (h0 + h1) + 0.06f, 0.5f * (s0 + s1)),
+                        Mathf.Sqrt((s1 - s0) * (s1 - s0) + (h1 - h0) * (h1 - h0)) + 0.02f, Palette.LanternPole);
                     rail.transform.localRotation = Quaternion.Euler(-Mathf.Atan2(h1 - h0, s1 - s0) * Mathf.Rad2Deg, 0, 0);
                 }
             }
             for (float z = -4.2f; z < end; z += 0.75f)
-                Prims.Make(PrimitiveType.Cube, track, new Vector3(0, ArcticLandscape.TrackHeight(z) + 0.02f, z), new Vector3(1.3f, 0.04f, 0.22f), Palette.Wood, "Sleeper");
+                Props.Sleeper(track, new Vector3(0, ArcticLandscape.TrackHeight(z) + 0.005f, z), 1.3f, Palette.Wood);
             Prims.Merge(track); // zwei Objekte statt gut 300 Einzelteilen
 
             // Wegweiser zu Gleis und Küste (MG2, MG3)
@@ -206,8 +206,7 @@ namespace SFE.Game
             future.SetParent(t, false);
             future.localPosition = new Vector3(12f, 0, 3f);
             future.localRotation = Quaternion.Euler(0, 240, 0);
-            Prims.Make(PrimitiveType.Cylinder, future, new Vector3(0, 0.7f, 0), new Vector3(0.1f, 0.7f, 0.1f), Palette.Wood, "Post");
-            Prims.Make(PrimitiveType.Cube, future, new Vector3(0, 1.5f, 0), new Vector3(2.4f, 0.8f, 0.06f), Palette.SignBoard, "Board");
+            Props.SignBoard(future, 1.5f, 2.4f, 0.8f);
             var fl = Prims.Label(future, ui.Ui("signFuture"), new Vector3(0, 1.5f, -0.05f), 0.026f, Palette.Text);
             fl.transform.localRotation = Quaternion.Euler(0, 180, 0);
             return lab;
@@ -237,25 +236,48 @@ namespace SFE.Game
             float hx = b.Half.x, hz = b.Half.y, h = 1.8f, th = WallThickness;
 
             Prims.Make(PrimitiveType.Cube, lab, new Vector3(0, 0.01f, 0), new Vector3(hx * 2, 0.02f, hz * 2), Palette.LabFloor, "Floor");
-            Prims.Make(PrimitiveType.Cube, lab, new Vector3(0, h / 2, hz - th / 2), new Vector3(hx * 2, h, th), wall, "WallN");
-            Prims.Make(PrimitiveType.Cube, lab, new Vector3(hx - th / 2, h / 2, 0), new Vector3(th, h, hz * 2), wall, "WallE");
-            var south = Prims.Make(PrimitiveType.Cube, lab, new Vector3(0, h / 2, -hz + th / 2), new Vector3(hx * 2, h, th), wall, "WallS");
+            Props.PanelWall(lab, new Vector3(0, h / 2, hz - th / 2), new Vector3(hx * 2, h, th), wall, "WallN");
+            Props.PanelWall(lab, new Vector3(hx - th / 2, h / 2, 0), new Vector3(th, h, hz * 2), wall, "WallE");
+            var south = Props.PanelWall(lab, new Vector3(0, h / 2, -hz + th / 2), new Vector3(hx * 2, h, th), wall, "WallS");
             // Westwand in zwei Stücken – dazwischen die Tür zum Huddle-Platz
             float doorLow = b.DoorZ - b.DoorHalf, doorHigh = b.DoorZ + b.DoorHalf;
-            Prims.Make(PrimitiveType.Cube, lab, new Vector3(-hx + th / 2, h / 2, (doorHigh + hz) / 2), new Vector3(th, h, hz - doorHigh), wall, "WallW1");
-            Prims.Make(PrimitiveType.Cube, lab, new Vector3(-hx + th / 2, h / 2, (doorLow - hz) / 2), new Vector3(th, h, doorLow + hz), wall, "WallW2");
+            Props.PanelWall(lab, new Vector3(-hx + th / 2, h / 2, (doorHigh + hz) / 2), new Vector3(th, h, hz - doorHigh), wall, "WallW1");
+            Props.PanelWall(lab, new Vector3(-hx + th / 2, h / 2, (doorLow - hz) / 2), new Vector3(th, h, doorLow + hz), wall, "WallW2");
             Prims.Make(PrimitiveType.Cube, lab, new Vector3(-hx + th / 2, h - 0.15f, b.DoorZ), new Vector3(th, 0.3f, b.DoorHalf * 2), Palette.LabTrim, "DoorFrame");
             var roof = Prims.Make(PrimitiveType.Cube, lab, new Vector3(0, h + 0.12f, 0), new Vector3(hx * 2 + 0.3f, 0.25f, hz * 2 + 0.3f), Palette.LabTrim, "Roof");
 
+            // Fenster zur Kamera, Schnee und Abzugsrohr auf dem Dach – verschwinden mit Südwand und Dach (HideInside).
+            var outside = new List<GameObject> { roof, south };
+            for (int side = -1; side <= 1; side += 2)
+                outside.AddRange(Props.Window(lab, new Vector3(side * 0.75f, 1.05f, -hz), 0.8f, 0.6f, Palette.LabTrim));
+            outside.Add(Props.SnowCap(lab, new Vector3(0, h + 0.245f, 0), hx * 2 + 0.3f, hz * 2 + 0.3f, 0.13f));
+            outside.Add(Prims.Part("labPipe", p => p
+                .Rod(Vector3.zero, new Vector3(0, 0.62f, 0), 0.07f).Rod(new Vector3(0, 0.30f, 0), new Vector3(0, 0.34f, 0), 0.085f)
+                .Rod(new Vector3(0, 0.66f, 0), new Vector3(0, 0.72f, 0), 0.13f, 0.02f).Rod(new Vector3(0, 0.6f, 0), new Vector3(0, 0.68f, 0), 0.03f),
+                lab, new Vector3(1.1f, h + 0.2f, 0.7f), Palette.DeskBase, "Pipe", ArtStyle.Surface.Metal));
+
             // Einrichtung: Arbeitstisch mit Bildschirm (Wärmebild) an der Nordwand
-            Prims.Make(PrimitiveType.Cube, lab, new Vector3(0.3f, 0.4f, hz - 0.5f), new Vector3(1.6f, 0.08f, 0.6f), Palette.Desk, "Desk");
-            Prims.Make(PrimitiveType.Cube, lab, new Vector3(0.3f, 0.2f, hz - 0.5f), new Vector3(1.4f, 0.4f, 0.5f), Palette.DeskBase, "DeskBase");
+            Prims.Part("labDesk", p => Props.Planks(p, new Vector3(0, 0.4f, 0), new Vector3(1.6f, 0.06f, 0.6f), 3, 0.004f), lab, new Vector3(0.3f, 0, hz - 0.5f),
+                Palette.Desk, "Desk", ArtStyle.Surface.Wood);
+            Prims.Part("labDeskBase", p =>
+            {
+                p.Box(new Vector3(0.45f, 0.19f, 0), new Vector3(0.5f, 0.36f, 0.5f));                       // Schubladen
+                for (int i = 0; i < 3; i++)
+                {
+                    p.Box(new Vector3(0.45f, 0.07f + i * 0.115f, -0.252f), new Vector3(0.46f, 0.10f, 0.02f));
+                    p.Rod(new Vector3(0.38f, 0.07f + i * 0.115f, -0.272f), new Vector3(0.52f, 0.07f + i * 0.115f, -0.272f), 0.008f);
+                }
+                for (int side = -1; side <= 1; side += 2) p.Box(new Vector3(-0.72f, 0.185f, side * 0.24f), new Vector3(0.05f, 0.37f, 0.05f));
+                p.Box(new Vector3(0, 0.55f, 0.26f), new Vector3(1.08f, 0.04f, 0.10f));                     // Fuß und Rahmen des Bildschirms
+                p.Box(new Vector3(0, 0.85f, 0.315f), new Vector3(1.08f, 0.68f, 0.03f));
+            }, lab, new Vector3(0.3f, 0, hz - 0.5f), Palette.DeskBase, "DeskBase", ArtStyle.Surface.Painted);
             Prims.Make(PrimitiveType.Cube, lab, new Vector3(0.3f, 0.85f, hz - th - 0.05f), new Vector3(1.0f, 0.6f, 0.04f), Palette.Screen, "Screen");
             Prims.Make(PrimitiveType.Cube, lab, new Vector3(0.05f, 0.9f, hz - th - 0.08f), new Vector3(0.25f, 0.2f, 0.02f), HeatColors.Comfy, "HeatSpot");
             Prims.Make(PrimitiveType.Cube, lab, new Vector3(0.55f, 0.78f, hz - th - 0.08f), new Vector3(0.3f, 0.2f, 0.02f), HeatColors.Cold, "ColdSpot");
 
             var label = Prims.Label(lab, sign, new Vector3(0, h + 0.7f, 0), 0.04f, Palette.Text);
-            b.HideInside = new[] { roof.GetComponent<Renderer>(), south.GetComponent<Renderer>(), label.GetComponent<Renderer>() };
+            outside.Add(label.gameObject);
+            b.HideInside = outside.ConvertAll(o => o.GetComponent<Renderer>()).ToArray();
             return b;
         }
 

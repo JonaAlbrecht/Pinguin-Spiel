@@ -109,6 +109,7 @@ namespace SFE.Game
         private static Texture2D TorsoTexture(PenguinShape s, Color back, Color belly, Color head, Color face)
         {
             string key = $"{s.GetHashCode()}_{back}_{belly}_{head}_{face}";
+            Color accent = Palette.PenguinAccent;
             if (TorsoTextures.TryGetValue(key, out var cached) && cached != null) return cached;
             const int w = 512, h = 256, n = 4;
             Color[] bySlot = { back, belly, head, face };
@@ -118,11 +119,23 @@ namespace SFE.Game
                 for (int x = 0; x < w; x++)
                 {
                     var sum = Color.clear;
+                    // Federkante statt Zirkelstrich: Die Farbgrenze franst um ein, zwei Federn aus.
+                    float fringe = 2.4f * (Mathf.PerlinNoise(x * 0.3f + 3f, y * 0.4f + 3f) - 0.5f);
                     for (int sy = 0; sy < n; sy++)
                         for (int sx = 0; sx < n; sx++)
                         {
                             float u = (x + (sx + 0.5f) / n) / w, v = (y + (sy + 0.5f) / n) / h;
-                            sum += bySlot[Region(s, v, -180f + 360f * u, 2, 3)];
+                            float a = Mathf.Abs(-180f + 360f * u) + fringe;
+                            int slot = Region(s, v + 0.0016f * fringe, a, 2, 3);
+                            var c = bySlot[slot];
+                            if (s.EarPatches)
+                            {
+                                // Kaiserpinguin: gelber Fleck hinter dem Auge, der als schmaler Streifen zur Brust läuft und
+                                // dort über der hellen Kehle ausklingt.
+                                if (slot == BellySlot) c = Color.Lerp(c, accent, 0.6f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(s.BellyTop - 0.17f, s.BellyTop, v)));
+                                else if (EarPatch(s, v, a)) c = accent;
+                            }
+                            sum += c;
                         }
                     px[y * w + x] = sum / (n * n);
                 }
@@ -135,6 +148,15 @@ namespace SFE.Game
             tex.Apply(true, true);
             TorsoTextures[key] = tex;
             return tex;
+        }
+
+        /// <summary>Tropfenförmiger Ohrfleck: breit hinter dem Auge, spitz nach vorn unten zur Kehle.</summary>
+        private static bool EarPatch(PenguinShape s, float v, float a)
+        {
+            float t = Mathf.InverseLerp(s.EyeHeight - 0.02f, s.BellyTop - 0.09f, v);   // 0 = oben am Kopf, 1 = Kehle
+            if (t <= 0f || t >= 1f) return false;
+            float middle = Mathf.Lerp(96f, 56f, t * t), half = 17f * Mathf.Sqrt(Mathf.Sin(Mathf.PI * Mathf.Pow(t, 0.55f))) * (1f - 0.55f * t);
+            return Mathf.Abs(a - middle) < half;
         }
 
         private static int Region(PenguinShape s, float y, float a, int headSlot, int faceSlot)
@@ -179,7 +201,7 @@ namespace SFE.Game
                     Prims.SetSurface(eye, ArtStyle.Surface.Glossy);
                 }
 
-                if (s.EarPatches)
+                if (s.EarPatches && ArtStyle.Shading.Flat) // sonst aufgemalt (TorsoTexture)
                 {
                     // Am Halsansatz hinter dem Auge, schräg nach vorn unten auslaufend – nicht auf Augenhöhe, sonst wirkt es wie ein Kopfhörer.
                     var ear = Surface(s.EyeHeight - 0.10f, side * 92f, out var en);
@@ -190,10 +212,45 @@ namespace SFE.Game
             }
 
             var front = Surface(s.BeakHeight, 0f, out _);
-            Part("Beak", Shapes.Cone(ArtStyle.Detail.SmallSegments), front - new Vector3(0, 0, 0.01f),
+            // Ober- und Unterschnabel mit Spalt dazwischen; +Y zeigt nach vorn, +Z nach unten.
+            Part("Beak", Shapes.Parts("beak", p => p
+                .Loft(BeakHalf(1f, 1f, -0.06f)).Loft(BeakHalf(0.82f, 0.84f, 0.16f))), front - new Vector3(0, 0, 0.01f),
                 new Vector3(s.BeakWidth, s.BeakLength, s.BeakWidth * 0.8f) * _h,
                 Quaternion.Euler(90f + s.BeakTilt, 0, 0), Palette.Beak);
         }
+
+        private static Vector3[][] BeakHalf(float width, float length, float down)
+        {
+            float[] y = { -0.1f, 0.12f, 0.45f, 0.78f, 0.95f, 1f }, r = { 0.5f, 0.47f, 0.33f, 0.18f, 0.08f, 0.02f };
+            var s = new Vector3[y.Length][];
+            for (int i = 0; i < y.Length; i++)
+            {
+                s[i] = new Vector3[14];
+                for (int k = 0; k < 14; k++)
+                {
+                    float a = 2f * Mathf.PI * k / 14f;
+                    // Zur Spitze hin leicht nach unten gebogen
+                    s[i][k] = new Vector3(Mathf.Sin(a) * r[i] * width, y[i] * length, Mathf.Cos(a) * r[i] * 0.72f * width + down * (1f - y[i]) + 0.10f * y[i] * y[i]);
+                }
+            }
+            return s;
+        }
+
+        /// <summary>Fuß: Schwimmhaut mit drei gewölbten Zehen und Krallen, gleiche Maße wie <see cref="Shapes.Foot"/>.</summary>
+        private static Mesh Foot() => Shapes.Parts("foot3", p =>
+        {
+            p.Add(Shapes.Foot(), new Vector3(0, 0, 0), new Vector3(1f, 0.55f, 1f));
+            foreach (var tip in new[] { new Vector2(-0.44f, 0.50f), new Vector2(0f, 0.63f), new Vector2(0.44f, 0.50f) })
+            {
+                var heel = new Vector3(tip.x * 0.25f, 0.45f, -0.22f);
+                var end = new Vector3(tip.x, 0.35f, tip.y);
+                var sections = new List<Vector3[]>();
+                float[] at = { 0f, 0.08f, 0.5f, 0.85f, 0.93f, 1.08f }, r = { 0.03f, 0.09f, 0.085f, 0.075f, 0.04f, 0.008f };
+                for (int i = 0; i < at.Length; i++)
+                    sections.Add(MeshParts.Ellipse(Vector3.LerpUnclamped(heel, end, at[i]), r[i], r[i] * 9f, 12));
+                p.Loft(sections, 60f);
+            }
+        });
 
         // ---------- Flossen und Füße ----------
 
@@ -207,7 +264,7 @@ namespace SFE.Game
                 Part(side < 0 ? "FlipperL" : "FlipperR", Shapes.Flipper(ArtStyle.Detail.Segments),
                     new Vector3(x, s.FlipperTop * _h, at.z * _h),
                     new Vector3(s.FlipperThickness, s.FlipperLength, s.FlipperWidth) * _h,
-                    Quaternion.Euler(0, 0, side * s.FlipperSpread), color);
+                    Quaternion.Euler(0, 0, side * s.FlipperSpread), color, sleeve > 1f ? ArtStyle.Surface.Fabric : ArtStyle.Surface.Feather, ClothWeave / 2f);
             }
         }
 
@@ -217,7 +274,7 @@ namespace SFE.Game
             float len = s.FootLength * _h;
             var bottom = _outline.At(0.08f);
             for (int side = -1; side <= 1; side += 2)
-                Part(side < 0 ? "FootL" : "FootR", Shapes.Foot(),
+                Part(side < 0 ? "FootL" : "FootR", ArtStyle.Shading.Flat ? Shapes.Foot() : Foot(),
                     new Vector3(side * 0.075f * _h, 0f, (bottom.z + 0.10f) * _h),
                     new Vector3(len * 0.75f, 0.03f * _h, len),
                     Quaternion.Euler(0, side * s.FootSpread, 0), Palette.Beak);
@@ -233,11 +290,16 @@ namespace SFE.Game
                 case Prims.Look.Pip:
                 {
                     var red = Palette.PipScarf;
-                    Shell("Scarf", 0.70f, 0.79f, -180f, 180f, 1.10f, red);
+                    Shell("Scarf", 0.69f, 0.80f, -180f, 180f, 1.17f, red, ArtStyle.Surface.Fabric, 1f);
                     var tail = Surface(0.66f, 140f, out var n);
-                    Prims.Make(PrimitiveType.Cube, _body, tail + n * 0.02f, new Vector3(0.06f, 0.16f, 0.02f), red, "ScarfTail")
+                    Prims.Part("scarfTail", p =>
+                    {
+                        p.Box(Vector3.zero, new Vector3(0.07f, 0.16f, 0.022f));
+                        for (int i = 0; i < 5; i++) p.Box(new Vector3(-0.028f + i * 0.014f, -0.095f, 0), new Vector3(0.008f, 0.04f, 0.010f)); // Fransen
+                    }, _body, tail + n * 0.03f, red, "ScarfTail", ArtStyle.Surface.Fabric)
                         .transform.localRotation = Quaternion.LookRotation(n, Vector3.up) * Quaternion.Euler(0, 0, 12f);
-                    Held("Tablet", PrimitiveType.Cube, 0.40f, 62f, new Vector3(0.04f, 0.14f, 0.10f), Palette.PipTablet);
+                    var tablet = Held("Tablet", PrimitiveType.Cube, 0.40f, 62f, new Vector3(0.024f, 0.17f, 0.12f), Palette.ScreenFrame);
+                    Prims.Make(PrimitiveType.Cube, tablet.transform, Vector3.zero, new Vector3(1.12f, 0.86f, 0.84f), Palette.PipTablet, "Display");
                     break;
                 }
                 case Prims.Look.Frieda:
@@ -260,7 +322,7 @@ namespace SFE.Game
                     }
                     var bridge = Surface(s.EyeHeight + 0.01f, 0f, out var bn);
                     Prims.Make(PrimitiveType.Cube, _body, bridge + bn * 0.02f, new Vector3(0.06f, 0.008f, 0.008f), Palette.Glasses, "Bridge");
-                    Shell("Coat", 0.10f, 0.70f, 26f, 334f, 1.08f, Palette.FriedaCoat);
+                    Shell("Coat", 0.10f, 0.70f, 26f, 334f, 1.08f, Palette.FriedaCoat, ArtStyle.Surface.Fabric);
                     flipper = Palette.FriedaCoat;
                     sleeve = 1.08f;
                     break;
@@ -269,19 +331,19 @@ namespace SFE.Game
                 {
                     // Bauhelm mit Krempe, Hosenträger über dem Bauch
                     var yellow = Palette.KalleHelmet;
-                    Shell("Helmet", 0.89f, 1.0f, -180f, 180f, 1.14f, yellow);
+                    Shell("Helmet", 0.89f, 1.0f, -180f, 180f, 1.14f, yellow, ArtStyle.Surface.Painted);
                     var rim = _outline.At(0.89f);
                     Prims.Make(PrimitiveType.Cylinder, _body, new Vector3(0, 0.89f * _h, rim.z * _h),
                         new Vector3(rim.y * 2.6f * _h, 0.008f, rim.y * 2.6f * _h * s.Depth), yellow, "Brim");
                     var red = Palette.KalleBraces;
-                    Shell("BraceL", 0.12f, 0.78f, -22f, -12f, 1.03f, red);
-                    Shell("BraceR", 0.12f, 0.78f, 12f, 22f, 1.03f, red);
+                    Shell("BraceL", 0.12f, 0.78f, -22f, -12f, 1.03f, red, ArtStyle.Surface.Fabric);
+                    Shell("BraceR", 0.12f, 0.78f, 12f, 22f, 1.03f, red, ArtStyle.Surface.Fabric);
                     break;
                 }
                 case Prims.Look.Grete:
                 {
                     var purple = Palette.GreteShawl;
-                    Shell("Shawl", 0.56f, 0.75f, 38f, 322f, 1.09f, purple);
+                    Shell("Shawl", 0.56f, 0.75f, 38f, 322f, 1.12f, purple, ArtStyle.Surface.Fabric, 0.7f);
                     var knot = Surface(0.72f, 0f, out var n);
                     Prims.Make(PrimitiveType.Sphere, _body, knot + n * 0.03f, Vector3.one * 0.06f, purple, "Knot",
                         segments: ArtStyle.Detail.SmallSegments);
@@ -294,9 +356,9 @@ namespace SFE.Game
                     var holder = Held("Thermometer", PrimitiveType.Cylinder, 0.40f, 64f, new Vector3(0.035f, 0.20f, 0.035f), Palette.Thermometer);
                     Prims.Make(PrimitiveType.Sphere, holder.transform, new Vector3(0, -1.05f, 0), new Vector3(2.2f, 0.4f, 2.2f), red, "Bulb",
                         segments: ArtStyle.Detail.SmallSegments);
-                    Prims.Make(PrimitiveType.Cylinder, holder.transform, new Vector3(0.35f, -0.3f, 0), new Vector3(0.55f, 0.7f, 0.55f), red, "Mercury",
+                    Prims.Make(PrimitiveType.Cylinder, holder.transform, new Vector3(0, -0.45f, 0), new Vector3(1.15f, 0.55f, 1.15f), red, "Mercury",
                         segments: ArtStyle.Detail.SmallSegments);
-                    Shell("Cap", 0.90f, 1.0f, -180f, 180f, 1.08f, Palette.TheoCap);
+                    Shell("Cap", 0.90f, 1.0f, -180f, 180f, 1.08f, Palette.TheoCap, ArtStyle.Surface.Fabric);
                     var peak = Surface(0.92f, 0f, out var n);
                     Prims.Make(PrimitiveType.Cube, _body, peak + n * 0.04f, new Vector3(0.14f, 0.012f, 0.08f), Palette.TheoCapPeak, "Peak");
                     break;
@@ -309,13 +371,14 @@ namespace SFE.Game
                     var peak = Surface(0.93f, 0f, out var n);
                     Prims.Make(PrimitiveType.Cube, _body, peak + n * 0.05f, new Vector3(0.20f, 0.012f, 0.11f), green, "Visor")
                         .transform.localRotation = Quaternion.Euler(14f, 0, 0);
-                    Held("Ledger", PrimitiveType.Cube, 0.40f, -62f, new Vector3(0.05f, 0.20f, 0.15f), Palette.Ledger);
+                    var ledger = Held("Ledger", PrimitiveType.Cube, 0.40f, -62f, new Vector3(0.05f, 0.20f, 0.15f), Palette.Ledger);
+                    Prims.Make(PrimitiveType.Cube, ledger.transform, new Vector3(0, 0, 0.03f), new Vector3(0.7f, 1.02f, 1.0f), Palette.Page, "Pages");
                     break;
                 }
                 case Prims.Look.Tilda:
                 {
                     // Lokführerin des Polar-Express: flache Mütze mit Schirm, Trillerpfeife in der Flosse
-                    Shell("Cap", 0.88f, 1.0f, -180f, 180f, 1.10f, Palette.TildaCap);
+                    Shell("Cap", 0.88f, 1.0f, -180f, 180f, 1.10f, Palette.TildaCap, ArtStyle.Surface.Fabric);
                     var peak = Surface(0.90f, 0f, out var n);
                     Prims.Make(PrimitiveType.Cube, _body, peak + n * 0.05f, new Vector3(0.18f, 0.014f, 0.09f), Palette.TildaCapPeak, "Peak");
                     Held("Whistle", PrimitiveType.Cylinder, 0.42f, 60f, new Vector3(0.035f, 0.05f, 0.035f), Palette.TildaWhistle);
@@ -324,11 +387,11 @@ namespace SFE.Game
                 case Prims.Look.Olaf:
                 {
                     // Fischer: Südwester mit breiter Krempe, Schürze vor dem Bauch
-                    Shell("Hat", 0.86f, 1.0f, -180f, 180f, 1.12f, Palette.OlafHat);
-                    var rim = _outline.At(0.86f);
-                    Prims.Make(PrimitiveType.Cylinder, _body, new Vector3(0, 0.86f * _h, rim.z * _h),
+                    Shell("Hat", 0.90f, 1.0f, -180f, 180f, 1.12f, Palette.OlafHat, ArtStyle.Surface.Painted);
+                    var rim = _outline.At(0.90f);
+                    Prims.Make(PrimitiveType.Cylinder, _body, new Vector3(0, 0.90f * _h, rim.z * _h),
                         new Vector3(rim.y * 2.9f * _h, 0.008f, rim.y * 2.9f * _h * s.Depth), Palette.OlafHat, "HatBrim");
-                    Shell("Apron", 0.12f, 0.62f, -50f, 50f, 1.05f, Palette.OlafApron);
+                    Shell("Apron", 0.12f, 0.62f, -50f, 50f, 1.05f, Palette.OlafApron, ArtStyle.Surface.Painted);
                     break;
                 }
             }
@@ -338,20 +401,27 @@ namespace SFE.Game
         private GameObject Held(string name, PrimitiveType type, float y, float angle, Vector3 scale, Color color)
         {
             var at = Surface(y, angle, out var n);
-            var go = Prims.Make(type, _body, at + n * (scale.x + 0.03f), scale, color, name);
+            var go = Prims.Make(type, _body, at + n * (0.5f * scale.x + 0.006f), scale, color, name);
             go.transform.localRotation = Quaternion.LookRotation(new Vector3(n.x, 0, n.z), Vector3.up) * Quaternion.Euler(0, 90f, 0);
             return go;
         }
 
+        /// <summary>Kittel, Mützen, Hosenträger: so viel feiner gewebt als Schal und Tuch, dass man Stoff statt Maschen sieht.</summary>
+        private const float ClothWeave = 4f;
+
         /// <summary>Kleidung, die eng am Körper sitzt: ein Stück Körperoberfläche zwischen zwei Höhen und Winkeln, etwas vergrößert.</summary>
-        private void Shell(string name, float y0, float y1, float a0, float a1, float grow, Color color)
+        private void Shell(string name, float y0, float y1, float a0, float a1, float grow, Color color,
+            ArtStyle.Surface surface = ArtStyle.Surface.Default, float puff = 0f)
         {
             var s = _shape;
             int segs = ArtStyle.Detail.FigureSegments;
             int rings = Mathf.Max(2, Mathf.RoundToInt(ArtStyle.Detail.FigureRings * (y1 - y0)) + 1);
-            string key = $"shell{s.GetHashCode()}_{y0}_{y1}_{a0}_{a1}_{grow}_{segs}_{rings}";
-            var mesh = Shapes.Cached(key, () => Shapes.Revolve(_outline.Rings(rings, y0, y1), segs, s.Depth, a0, a1, grow: grow));
-            Part(name, mesh, Vector3.zero, Vector3.one * _h, Quaternion.identity, color);
+            if (puff > 0f) rings = Mathf.Max(rings, 12); // für die runde Kante
+            string key = $"shell{s.GetHashCode()}_{y0}_{y1}_{a0}_{a1}_{grow}_{puff}_{segs}_{rings}";
+            var mesh = Shapes.Cached(key, () => ArtStyle.Shading.Flat
+                ? Shapes.Revolve(_outline.Rings(rings, y0, y1), segs, s.Depth, a0, a1, grow: grow)
+                : Shapes.Garment(_outline.Rings(rings, y0, y1), segs, s.Depth, a0, a1, grow, puff));
+            Part(name, mesh, Vector3.zero, Vector3.one * _h, Quaternion.identity, color, surface, puff > 0f ? 1f : ClothWeave);
         }
 
         /// <summary>Punkt auf der Körperoberfläche (Höhe als Anteil, Winkel in Grad, 0 = vorn) und die Richtung nach außen.</summary>
@@ -364,7 +434,8 @@ namespace SFE.Game
             return new Vector3(sx * p.y, y, p.z + cz * p.y * _shape.Depth) * _h;
         }
 
-        private GameObject Part(string name, Mesh mesh, Vector3 pos, Vector3 scale, Quaternion rot, Color color)
+        private GameObject Part(string name, Mesh mesh, Vector3 pos, Vector3 scale, Quaternion rot, Color color,
+            ArtStyle.Surface surface = ArtStyle.Surface.Default, float weave = 1f)
         {
             var go = new GameObject(name);
             go.transform.SetParent(_body, false);
@@ -372,7 +443,9 @@ namespace SFE.Game
             go.transform.localRotation = rot;
             go.transform.localScale = scale;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = Prims.Mat(color);
+            // Flossen und Kleidung haben Dreh-UV (0…1 über den Umfang): Kachelung je Umfang, nicht je Meter.
+            go.AddComponent<MeshRenderer>().sharedMaterial = surface == ArtStyle.Surface.Default ? Prims.Mat(color)
+                : Prims.Mat(color, surface, surface == ArtStyle.Surface.Fabric ? ArtStyle.Surfaces.Fabric.TilesPerMeter * weave : 1f);
             return go;
         }
     }

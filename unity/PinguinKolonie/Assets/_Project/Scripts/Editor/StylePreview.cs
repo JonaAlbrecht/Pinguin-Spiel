@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using SFE.SimCore.Flow;
+using SFE.SimCore.Process;
 using SFE.SimCore.Thermal;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -92,8 +94,7 @@ namespace SFE.Game.EditorTools
                 for (int i = 0; i < 5; i++)
                 {
                     float a = 2.2f + i * 0.45f, s = 0.4f + 0.12f * (i % 3);
-                    Prims.SetSurface(Prims.Make(PrimitiveType.Sphere, village, new Vector3(Mathf.Cos(a) * 3.8f, 0, Mathf.Sin(a) * 3.8f),
-                        new Vector3(s * 1.4f, s * 0.7f, s), Palette.Snow, "SnowPile"), ArtStyle.Surface.Snow);
+                    Props.SnowMound(village, new Vector3(Mathf.Cos(a) * 3.8f, 0, Mathf.Sin(a) * 3.8f), new Vector3(s * 1.6f, s * 0.7f, s * 1.2f), i);
                 }
                 Prims.Igloo(village, 1.6f).transform.localPosition = new Vector3(-1.6f, 0, 0);
                 // Mit Licht: zeigt, ob die Lampe blüht (und nur sie) und wie ihr Schatten fällt.
@@ -118,6 +119,33 @@ namespace SFE.Game.EditorTools
                     Settings.HighQuality = true;
                     RenderLook.SetupCamera(cam);
                 }
+
+                // Bausteine der Fischfabrik und Fahrzeuge aus der Nähe (ADR-33).
+                var factory = Group(world, "Fabrikteile");
+                Ground(factory);
+                char[] codes = { 'S', 'F', 'P', FactoryLayout.Regal, FactoryLayout.Belt, FactoryLayout.Robot, FactoryLayout.Pillar };
+                for (int i = 0; i < codes.Length; i++)
+                    FishFactoryPieces.Create(codes[i], factory).transform.localPosition = new Vector3(-3.6f + i * 1.2f, 0, 1.2f);
+                FishFactoryPieces.Crate(factory).transform.localPosition = new Vector3(-3.6f, 0.12f, -0.6f);
+                FishFactoryPieces.SushiBox(factory).transform.localPosition = new Vector3(-3f, 0.07f, -0.6f);
+                FishFactoryPieces.Pier(factory).transform.localPosition = new Vector3(-2f, 0, -0.6f);
+                FishFactoryPieces.Platform(factory).transform.localPosition = new Vector3(-0.8f, 0, -0.6f);
+                FishFactoryPieces.Gull(factory).transform.localPosition = new Vector3(-2f, 0.6f, -1.7f);
+                var boat = FishFactoryPieces.Boat(factory).transform;
+                boat.localPosition = new Vector3(0.8f, 0, -0.9f);
+                boat.localRotation = Quaternion.Euler(0, 60f, 0);
+                var train = FishFactoryPieces.TrainSet(factory).transform;
+                train.localPosition = new Vector3(2.4f, 0, -1f);
+                train.localRotation = Quaternion.Euler(0, 35f, 0);
+                Shoot(cam, factory, new Vector3(0, 0.3f, 0), 9.5f, 38f, 0f, Path.Combine(dir, "fabrikteile.png"));
+
+                var vehicles = Group(world, "Fahrzeuge");
+                Ground(vehicles);
+                var polar = PolarExpressLevel.FromJson(GameData.Text("Data/Levels/MG2_PolarExpress"));
+                Props.KalleSled(vehicles).localPosition = new Vector3(-2.6f, 0, -1.2f);
+                Props.OutdoorTrain(vehicles, polar.Shapes["hint"], polar, 0.08f).localPosition = new Vector3(-3.4f, 0, 2.6f);
+                Props.Crate(vehicles, new Vector3(1.6f, 0.35f, -1.2f), Vector3.one * 0.7f, Palette.Crate, 4);
+                Shoot(cam, vehicles, new Vector3(0, 0.8f, 0), 13f, 20f, 0f, Path.Combine(dir, "fahrzeuge.png"));
 
                 // Kalles Versuch draußen (HubWorld.PlayKalleAttempt): dasselbe Raster, dieselben Bausteine, dieselbe Kamera.
                 var kalleScene = Group(world, "KalleSiedlung");

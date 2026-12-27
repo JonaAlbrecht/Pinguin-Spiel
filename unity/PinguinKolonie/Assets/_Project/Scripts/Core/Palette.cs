@@ -125,6 +125,7 @@ namespace SFE.Game
         /// <summary>Dach und Türrahmen des Labors: das Siemens-Haus in Petrol.</summary>
         public static readonly Color LabTrim = Siemens.Petrol;
         public static readonly Color Desk = Siemens.DarkSand;
+        public static readonly Color WindowGlass = Siemens.DeepBlue60;
         public static readonly Color DeskBase = Siemens.DeepBlue55;
         public static readonly Color Screen = Siemens.BoldBlue;
         /// <summary>ZWILLIS Bildschirm im Labor: dunkler Rahmen, leuchtende Kante, kühl getöntes „Rechen-Eis“ –

@@ -93,9 +93,9 @@ namespace SFE.Game
                     for (int x = 0; x < _w; x++)
                         Prims.Make(PrimitiveType.Cube, transform, new Vector3(x + 0.5f, -0.05f, _h - 1 - y + 0.5f), new Vector3(1f, 0.1f, 1f),
                             (x + y) % 2 == 0 ? Palette.Mg3HallFloor : Palette.Mg3HallFloorAlt, "Floor");
-                Prims.Make(PrimitiveType.Cube, transform, new Vector3(_w / 2f, 1.4f, _h + 0.15f), new Vector3(_w + 2.6f, 2.8f, 0.3f), Palette.Mg3HallWall, "WallN");
+                Props.PanelWall(transform, new Vector3(_w / 2f, 1.4f, _h + 0.15f), new Vector3(_w + 2.6f, 2.8f, 0.3f), Palette.Mg3HallWall, "WallN", 0.8f);
                 Prims.Make(PrimitiveType.Cube, transform, new Vector3(_w / 2f, 2.75f, _h + 0.1f), new Vector3(_w + 2.6f, 0.3f, 0.4f), Palette.Mg3HallTrim, "Trim");
-                Prims.Make(PrimitiveType.Cube, transform, new Vector3(_w / 2f, 0.25f, -0.25f), new Vector3(_w, 0.5f, 0.2f), Palette.Mg3HallWall, "WallS");
+                Props.PanelWall(transform, new Vector3(_w / 2f, 0.25f, -0.25f), new Vector3(_w, 0.5f, 0.2f), Palette.Mg3HallWall, "WallS", 0.8f);
                 if (!string.IsNullOrEmpty(_screenLabel))
                 {
                     var sign = Prims.Label(transform, _screenLabel, new Vector3(_w / 2f, 2.1f, _h - 0.1f), 0.09f, Palette.Text);
@@ -428,8 +428,7 @@ namespace SFE.Game
             g.position = _stackAnchor[0] + new Vector3(0, 0.4f, 0);
             float a = UnityEngine.Random.Range(-0.6f, 0.6f);
             _gulls.Add((g, Time.time, new Vector3(-Mathf.Cos(a), 0.6f, Mathf.Sin(a))));
-            var fish = Prims.Make(PrimitiveType.Capsule, g, new Vector3(0, -0.12f, 0.1f), new Vector3(0.08f, 0.12f, 0.08f), Palette.Mg3Fish, "Fish");
-            fish.transform.localRotation = Quaternion.Euler(90, 0, 0);
+            FishFactoryPieces.Fish(g, new Vector3(0, -0.12f, 0.1f), 90f);
         }
 
         private char _highlight = FactoryLayout.Floor;

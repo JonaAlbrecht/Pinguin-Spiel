@@ -65,7 +65,7 @@ namespace SFE.Game
         }
 
         /// <summary>Oberflächenarten. Welche ein Teil hat, entscheidet der Bau (Prims) – die Werte stehen in <see cref="Surfaces"/>.</summary>
-        public enum Surface { Default, Snow, Ice, Water, Glossy, Metal, Glow, Feather, Terrain, IceField }
+        public enum Surface { Default, Snow, Ice, Water, Glossy, Metal, Glow, Feather, Terrain, IceField, Wood, Painted, Fabric }
 
         /// <summary>
         /// Physikalische Oberflächen (URP Lit): Glanz, Metall, Struktur (prozedurale Normal-Map) und Leuchten.
@@ -80,6 +80,8 @@ namespace SFE.Game
                 public float Metallic;
                 /// <summary>Welche prozedurale Struktur (null = glatt) und wie stark.</summary>
                 public SurfaceTextures.Kind? Normal;
+                /// <summary>Struktur auch als Helligkeit (Maserung, Maschen): dunkelt die Palettenfarbe in den Vertiefungen ab.</summary>
+                public bool Shade;
                 public float NormalStrength = 1f;
                 /// <summary>Wiederholungen der Struktur je Meter (Struktur bleibt gleich groß, egal wie groß das Teil ist).</summary>
                 public float TilesPerMeter = 1f;
@@ -91,6 +93,9 @@ namespace SFE.Game
                 /// </summary>
                 public float Flow;
                 public float DetailTiling;
+                /// <summary>Eigene Struktur für die zweite Lage (null = dieselbe wie <see cref="Normal"/>) und ihre Stärke.</summary>
+                public SurfaceTextures.Kind? Detail;
+                public float DetailStrength;
                 /// <summary>
                 /// Glanz je Stelle aus einem Bild (Alpha-Kanal, malgenommen mit <see cref="Smoothness"/>) statt überall gleich.
                 /// Wer das setzt, muss dem Material ein <c>_MetallicGlossMap</c> geben (<see cref="ArcticLandscape"/>).
@@ -107,11 +112,33 @@ namespace SFE.Game
                 Flow = 0.35f, DetailTiling = 2.3f,
             };
             public static readonly Spec Glossy = new Spec { Smoothness = 0.86f };
-            public static readonly Spec Metal = new Spec { Smoothness = 0.58f, Metallic = 0.85f };
+            public static readonly Spec Metal = new Spec
+            {
+                Smoothness = 0.58f, Metallic = 0.85f, Normal = SurfaceTextures.Kind.Brushed, NormalStrength = 0.25f, TilesPerMeter = 3f,
+            };
+            /// <summary>Holz: gesägtes Brett, stumpf, Maserung längs (ADR-33).</summary>
+            public static readonly Spec Wood = new Spec
+            {
+                Smoothness = 0.2f, Normal = SurfaceTextures.Kind.Wood, NormalStrength = 0.6f, TilesPerMeter = 1.6f, Shade = true,
+            };
+            /// <summary>Lackiertes Blech: Wagenkästen, Maschinen, Bauhelm – glatt mit leicht unruhigem Glanz.</summary>
+            public static readonly Spec Painted = new Spec
+            {
+                Smoothness = 0.6f, Normal = SurfaceTextures.Kind.Brushed, NormalStrength = 0.1f, TilesPerMeter = 1.5f,
+            };
+            /// <summary>Strick und Wolle: Maschen, kein Glanz. Kacheln je Umfang, nicht je Meter (Kleidung hat Dreh-UV).</summary>
+            public static readonly Spec Fabric = new Spec
+            {
+                Smoothness = 0.08f, Normal = SurfaceTextures.Kind.Knit, NormalStrength = 0.8f, TilesPerMeter = 5f, Shade = true,
+            };
             /// <summary>Laternenglas: deutlich heller als Schnee in der Sonne (≈ 1,5), damit nur die Lampe blüht, nicht der Schnee.</summary>
             public static readonly Spec Glow = new Spec { Smoothness = 0.7f, Emission = 10f };
-            /// <summary>Gefieder: feine Struktur, leichter Glanz wie bei echtem Pinguin-Gefieder (dicht, ölig).</summary>
-            public static readonly Spec Feather = new Spec { Smoothness = 0.42f, Normal = SurfaceTextures.Kind.Snow, NormalStrength = 0.11f, TilesPerMeter = 6f };
+            /// <summary>
+            /// Gefieder: leichter Glanz wie bei echtem Pinguin-Gefieder (dicht, ölig), darauf dachziegelartig überlappende
+            /// Federn als zweite Lage. Gleiche Shader-Schalter wie Wasser (_NORMALMAP, _DETAIL_MULX2).
+            /// </summary>
+            public static readonly Spec Feather = new Spec { Smoothness = 0.42f, Normal = SurfaceTextures.Kind.Snow, NormalStrength = 0.11f, TilesPerMeter = 6f,
+                Detail = SurfaceTextures.Kind.Feather, DetailStrength = 0.7f, DetailTiling = 5f };
 
             /// <summary>
             /// Gelände (ArcticLandscape): Schnee und Fels als gemaltes Farbbild über das ganze Netz, die Schneekörnung als
@@ -139,6 +166,9 @@ namespace SFE.Game
                     case Surface.Feather: return Feather;
                     case Surface.Terrain: return Terrain;
                     case Surface.IceField: return IceField;
+                    case Surface.Wood: return Wood;
+                    case Surface.Painted: return Painted;
+                    case Surface.Fabric: return Fabric;
                     default: return Default;
                 }
             }
@@ -158,13 +188,14 @@ namespace SFE.Game
             }
 
             /// <param name="tiling">Wiederholungen der Struktur über das ganze Teil (<see cref="Prims.TilingFor"/>).</param>
-            public static void ApplyTo(Material m, Surface surface, int tiling = 1)
+            public static void ApplyTo(Material m, Surface surface, float tiling = 1f)
             {
                 var s = For(surface);
                 if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", s.Smoothness);   // eingebaute Pipeline
                 if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", s.Smoothness);   // URP
                 if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", s.Metallic);
-                if (tiling > 1) m.mainTextureScale = new Vector2(tiling, tiling);
+                if (!Mathf.Approximately(tiling, 1f)) m.mainTextureScale = new Vector2(tiling, tiling);
+                if (s.Shade && s.Normal.HasValue) m.mainTexture = SurfaceTextures.Shade(s.Normal.Value);
                 if (s.Normal.HasValue && m.HasProperty("_BumpMap"))
                 {
                     m.SetTexture("_BumpMap", SurfaceTextures.Get(s.Normal.Value));
@@ -176,8 +207,8 @@ namespace SFE.Game
                 // gekachelten Koordinaten – darum nur der Faktor, nicht noch einmal mal tiling.
                 if (s.Normal.HasValue && s.DetailTiling > 0f && m.HasProperty("_DetailNormalMap"))
                 {
-                    m.SetTexture("_DetailNormalMap", SurfaceTextures.Get(s.Normal.Value));
-                    m.SetFloat("_DetailNormalMapScale", s.NormalStrength);
+                    m.SetTexture("_DetailNormalMap", SurfaceTextures.Get(s.Detail ?? s.Normal.Value));
+                    m.SetFloat("_DetailNormalMapScale", s.Detail.HasValue ? s.DetailStrength : s.NormalStrength);
                     m.SetTextureScale("_DetailAlbedoMap", Vector2.one * s.DetailTiling);
                     m.EnableKeyword("_DETAIL_MULX2");
                 }
@@ -408,6 +439,12 @@ namespace SFE.Game
             /// <summary>Grenzen für Bauten: weich gerundet (realistisch, ADR-27) – unter 20 sähe man Kanten, über 128 keinen Unterschied.</summary>
             public static readonly int MinSegments = 20, MaxSegments = 128;
 
+            /// <summary>
+            /// Breite der Fase an jeder Kante eckiger Teile, in Metern (ADR-33). Etwa einen Zentimeter: aus der Nähe eine
+            /// abgegriffene Kante, aus der Spielkamera ein feiner Lichtrand. 0 = messerscharfe Würfel wie früher.
+            /// </summary>
+            public static readonly float Bevel = 0.012f;
+
             /// <summary>Segmente rundum für eine runde Form mit diesem Durchmesser (Vielfaches von 4, damit sie symmetrisch bleibt).</summary>
             public static int SegmentsFor(float diameter)
             {
@@ -439,7 +476,7 @@ namespace SFE.Game
                     new Vector3(0.03f, 0.000f, 0.000f), new Vector3(0.06f, 0.150f, 0.010f), new Vector3(0.14f, 0.235f, 0.020f),
                     new Vector3(0.28f, 0.265f, 0.025f), new Vector3(0.42f, 0.255f, 0.020f), new Vector3(0.56f, 0.215f, 0.010f),
                     new Vector3(0.68f, 0.165f, 0.005f), new Vector3(0.76f, 0.142f, 0.010f), new Vector3(0.84f, 0.152f, 0.020f),
-                    new Vector3(0.92f, 0.132f, 0.015f), new Vector3(0.97f, 0.085f, 0.010f), new Vector3(1.00f, 0.000f, 0.005f),
+                    new Vector3(0.92f, 0.130f, 0.015f), new Vector3(0.965f, 0.095f, 0.010f), new Vector3(0.99f, 0.050f, 0.007f), new Vector3(1.00f, 0.000f, 0.005f),
                 },
             };
 
@@ -451,7 +488,7 @@ namespace SFE.Game
                     new Vector3(0.03f, 0.000f, 0.000f), new Vector3(0.07f, 0.170f, 0.000f), new Vector3(0.18f, 0.270f, 0.010f),
                     new Vector3(0.32f, 0.290f, 0.010f), new Vector3(0.46f, 0.265f, 0.010f), new Vector3(0.58f, 0.210f, 0.010f),
                     new Vector3(0.64f, 0.192f, 0.010f), new Vector3(0.74f, 0.215f, 0.020f), new Vector3(0.86f, 0.205f, 0.020f),
-                    new Vector3(0.95f, 0.140f, 0.010f), new Vector3(1.00f, 0.000f, 0.005f),
+                    new Vector3(0.94f, 0.150f, 0.012f), new Vector3(0.985f, 0.075f, 0.008f), new Vector3(1.00f, 0.000f, 0.005f),
                 },
                 BellyTop = 0.60f, BellyWidthLow = 70f, BellyWidthHigh = 50f,
                 HeadFrom = 0.62f,

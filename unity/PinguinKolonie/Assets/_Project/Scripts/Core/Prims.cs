@@ -12,9 +12,9 @@ namespace SFE.Game
     {
         private static Material _lit;
         private static Material _unlit;
-        private static readonly Dictionary<(Color, ArtStyle.Surface, int), Material> Cache = new Dictionary<(Color, ArtStyle.Surface, int), Material>();
+        private static readonly Dictionary<(Color, ArtStyle.Surface, float), Material> Cache = new Dictionary<(Color, ArtStyle.Surface, float), Material>();
         /// <summary>Welche Oberfläche ein Material hat – damit Umfärben (SetColor) Schnee Schnee bleiben lässt.</summary>
-        private static readonly Dictionary<Material, (ArtStyle.Surface, int)> SurfaceOf = new Dictionary<Material, (ArtStyle.Surface, int)>();
+        private static readonly Dictionary<Material, (ArtStyle.Surface, float)> SurfaceOf = new Dictionary<Material, (ArtStyle.Surface, float)>();
 
         private static Material LitBase
         {
@@ -60,7 +60,7 @@ namespace SFE.Game
         /// Material mit physikalischer Oberfläche (ADR-27). <paramref name="tiling"/> = Wiederholungen der Struktur
         /// über das ganze Teil – aus der Größe in der Welt, damit Schneekörner auf Scholle und Iglu gleich groß sind.
         /// </summary>
-        public static Material Mat(Color color, ArtStyle.Surface surface, int tiling)
+        public static Material Mat(Color color, ArtStyle.Surface surface, float tiling)
         {
             color = Quantize(color);
             var key = (color, surface, tiling);
@@ -90,6 +90,10 @@ namespace SFE.Game
         public static int TilingFor(ArtStyle.Surface surface, float size) =>
             Mathf.Max(1, Mathf.RoundToInt(size * ArtStyle.Surfaces.For(surface).TilesPerMeter));
 
+        /// <summary>Kachelung für dieses Mesh: UV in Metern → je Meter, sonst nach Größe des ganzen Teils.</summary>
+        private static float TilingOf(Mesh mesh, ArtStyle.Surface surface, float size) =>
+            Shapes.IsMetric(mesh) ? ArtStyle.Surfaces.For(surface).TilesPerMeter : TilingFor(surface, size);
+
         /// <summary>Oberfläche eines gebauten Teils (und aller Kinder) setzen, Farbe bleibt.</summary>
         public static void SetSurface(GameObject go, ArtStyle.Surface surface)
         {
@@ -97,8 +101,23 @@ namespace SFE.Game
             {
                 if (r.GetComponent<TextMesh>() != null) continue; // Schilder behalten ihre Schrift
                 var b = r.bounds.size;
-                r.sharedMaterial = Mat(r.sharedMaterial.color, surface, TilingFor(surface, Mathf.Max(b.x, b.z)));
+                r.sharedMaterial = Mat(r.sharedMaterial.color, surface, TilingOf(r.GetComponent<MeshFilter>().sharedMesh, surface, Mathf.Max(b.x, b.z)));
             }
+        }
+
+        /// <summary>
+        /// Zusammengesetztes Bauteil (<see cref="MeshParts"/>, Maße in Metern): ein Mesh, ein Material, ein Zeichenaufruf.
+        /// </summary>
+        /// <param name="key">Eindeutig je Form – alle Maße, die <paramref name="build"/> benutzt, gehören hinein.</param>
+        public static GameObject Part(string key, System.Action<MeshParts> build, Transform parent, Vector3 localPos, Color color, string name,
+            ArtStyle.Surface surface = ArtStyle.Surface.Default)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.AddComponent<MeshFilter>().sharedMesh = Shapes.Parts(key, build);
+            go.AddComponent<MeshRenderer>().sharedMaterial = Mat(color, surface, ArtStyle.Surfaces.For(surface).TilesPerMeter);
+            return go;
         }
 
         internal static Color Quantize(Color c)
@@ -130,7 +149,9 @@ namespace SFE.Game
             if (mesh != null) go.GetComponent<MeshFilter>().sharedMesh = mesh;
             var surface = ArtStyle.Surfaces.ByColor(Quantize(color));
             var ws = go.transform.lossyScale;
-            go.GetComponent<Renderer>().sharedMaterial = Mat(color, surface, TilingFor(surface, Mathf.Max(ws.x, ws.z)));
+            if (type == PrimitiveType.Cube && !ArtStyle.Shading.Flat && ArtStyle.Detail.Bevel > 0f)
+                go.GetComponent<MeshFilter>().sharedMesh = mesh = Shapes.Box(ws);
+            go.GetComponent<Renderer>().sharedMaterial = Mat(color, surface, TilingOf(mesh, surface, Mathf.Max(ws.x, ws.z)));
             return go;
         }
 
@@ -147,7 +168,7 @@ namespace SFE.Game
         {
             var r = go.GetComponent<Renderer>();
             var (surface, tiling) = r.sharedMaterial != null && SurfaceOf.TryGetValue(r.sharedMaterial, out var st)
-                ? st : (ArtStyle.Surfaces.ByColor(Quantize(color)), 1);
+                ? st : (ArtStyle.Surfaces.ByColor(Quantize(color)), 1f);
             r.sharedMaterial = Mat(color, surface, tiling);
         }
 
@@ -228,12 +249,12 @@ namespace SFE.Game
         private const float IglooRadius = 0.40f, IglooHeight = 0.31f;
         /// <summary>Schneeblock-Reihen übereinander und angestrebte Blocklänge (Meter) – daraus die Fugen.</summary>
         private const int IglooCourses = 4;
-        private const float IglooBlockLength = 0.22f, IglooJointWidth = 0.018f;
+        private const float IglooBlockLength = 0.22f, IglooJointWidth = 0.013f;
 
         /// <summary>
         /// Iglu aus Schneeblöcken. Ein heller Iglu auf hellem Eis las man nur am Schatten (Spieltest 21.10.2026). Darum
-        /// zeichnen dunklere Fugen (<see cref="Palette.IglooJoint"/>) die Blockreihen nach – wie bei einem echten Iglu,
-        /// dessen Fugen im Streiflicht dunkel stehen –, und ein Tunnel mit dunklem Eingang zeigt die Vorderseite.
+        /// stehen dunklere Fugen (<see cref="Palette.IglooJoint"/>) zwischen den Blöcken – seit ADR-33 echte Vertiefungen
+        /// statt aufgesetzter Stäbe –, und ein Tunnel mit dunklem Eingang zeigt die Vorderseite.
         /// Die Kuppel bleibt hell: Ihre Farbe zeigt in MG1 den Zustand (kalt, gemütlich, schmilzt) und heißt „Dome“.
         /// </summary>
         public static GameObject Igloo(Transform parent, float scale = 1f)
@@ -242,45 +263,91 @@ namespace SFE.Game
             root.transform.SetParent(parent, false);
             root.transform.localScale = Vector3.one * scale;
             var t = root.transform;
-            SetSurface(Make(PrimitiveType.Sphere, t, Vector3.zero, new Vector3(2f * IglooRadius, 2f * IglooHeight, 2f * IglooRadius), Palette.Igloo, "Dome"),
-                ArtStyle.Surface.Snow);
+            // Dunkler Kern: Man sieht ihn nur in den Fugen zwischen den Blöcken – dort, wo bei Schnee Schatten steht.
+            Part("iglooCore", p => p
+                .Revolve(Vector3.zero, Vector3.up, IglooCore())
+                .Loft(new[] { Arch(0.125f, 0.150f, -0.452f), Arch(0.125f, 0.150f, -0.2f) }), t, Vector3.zero, Palette.IglooJoint, "Joint");
+            Part("iglooDome", p => { DomeBlocks(p); TunnelBlocks(p); }, t, Vector3.zero, Palette.Igloo, "Dome", ArtStyle.Surface.Snow);
+            // Eingang (heißt „Door“: MG1 färbt ihn warm) nach Süden (−z): weg vom Wind aus Nordwest (Leveldaten) und zur
+            // Spielkamera hin – früher zeigte er nach Norden und man sah ihn nie. Nur knapp zurückgesetzt, damit man die
+            // Farbe auch von schräg oben (50–64°) liest.
+            Part("iglooDoor", p => p.Loft(new[] { Arch(0.088f, 0.112f, -0.460f), Arch(0.088f, 0.112f, -0.44f) }), t, Vector3.zero, Palette.Door, "Door");
+            return root;
+        }
 
-            // Waagerechte Fugen: dünne Scheiben, die nur mit ihrem Rand aus der Kuppel schauen.
-            for (int k = 1; k < IglooCourses; k++)
+        /// <summary>Halbkreisbogen (Halbachsen rx, ry) als Querschnitt bei z, unten geschlossen.</summary>
+        private static Vector3[] Arch(float rx, float ry, float z)
+        {
+            var s = new Vector3[17];
+            for (int i = 0; i < s.Length; i++)
             {
-                float y = IglooHeight * k / IglooCourses, r = IglooRing(y) + IglooJointWidth * 0.35f;
-                Make(PrimitiveType.Cylinder, t, new Vector3(0, y, 0), new Vector3(2f * r, IglooJointWidth * 0.35f, 2f * r), Palette.IglooJoint, "Joint");
+                float a = Mathf.PI * i / (s.Length - 1);
+                s[i] = new Vector3(Mathf.Cos(a) * rx, Mathf.Sin(a) * ry, z);
             }
-            // Senkrechte Fugen, je Reihe um einen halben Block versetzt; über dem Tunnel und im Schlussstein keine.
+            return s;
+        }
+
+        private static Vector2[] IglooCore()
+        {
+            var profile = new Vector2[13];
+            for (int i = 0; i < profile.Length; i++)
+            {
+                float a = 0.5f * Mathf.PI * i / (profile.Length - 1);
+                profile[i] = new Vector2(Mathf.Sin(a) * IglooHeight, Mathf.Cos(a) * IglooRadius) * 0.965f;
+            }
+            return profile;
+        }
+
+        /// <summary>Kuppel aus einzelnen Schneeblöcken: Reihen im Verband, jeder Block gewölbt, mit weicher Kante und etwas ungleich.</summary>
+        private static void DomeBlocks(MeshParts p)
+        {
+            var rnd = new System.Random(3);
+            Vector3 On(float deg, float y, float grow)
+            {
+                float r = IglooRing(y);
+                return new Vector3(Mathf.Sin(deg * Mathf.Deg2Rad) * r, y, Mathf.Cos(deg * Mathf.Deg2Rad) * r) * grow;
+            }
             for (int c = 0; c < IglooCourses - 1; c++)
             {
                 float y0 = IglooHeight * c / IglooCourses, y1 = IglooHeight * (c + 1) / IglooCourses;
-                float r0 = IglooRing(y0), r1 = IglooRing(y1), ym = 0.5f * (y0 + y1), rm = IglooRing(ym);
-                int n = Mathf.Max(4, Mathf.RoundToInt(2f * Mathf.PI * rm / IglooBlockLength));
-                float len = new Vector2(r1 - r0, y1 - y0).magnitude;
+                int n = Mathf.Max(4, Mathf.RoundToInt(2f * Mathf.PI * IglooRing(0.5f * (y0 + y1)) / IglooBlockLength));
+                float gap = 0.5f * IglooJointWidth / IglooRing(0.5f * (y0 + y1)) * Mathf.Rad2Deg;
                 for (int i = 0; i < n; i++)
                 {
-                    float a = (i + 0.5f * (c % 2)) * 360f / n;
-                    if (Mathf.Abs(Mathf.DeltaAngle(a, 180f)) < 24f) continue;
-                    var d = Quaternion.Euler(0, a, 0) * Vector3.forward;
-                    var along = (d * (r1 - r0) + Vector3.up * (y1 - y0)).normalized;
-                    var outward = Vector3.Cross(along, Vector3.Cross(d, along)).normalized;
-                    if (Vector3.Dot(outward, d) < 0f) outward = -outward;
-                    var joint = Make(PrimitiveType.Cube, t, d * rm + Vector3.up * ym + outward * 0.004f,
-                        new Vector3(IglooJointWidth * 0.8f, len, IglooJointWidth * 0.5f), Palette.IglooJoint, "Joint");
-                    joint.transform.localRotation = Quaternion.LookRotation(outward, along);
+                    float a0 = (i - 0.5f + 0.5f * (c % 2)) * 360f / n + gap, a1 = (i + 0.5f + 0.5f * (c % 2)) * 360f / n - gap;
+                    float uneven = 1f + 0.018f * (float)rnd.NextDouble();
+                    float low = c == 0 ? 0f : y0 + 0.4f * IglooJointWidth, high = y1 - 0.4f * IglooJointWidth;
+                    p.Pillow(7, 4, 0.07f, (u, v, d) => On(Mathf.Lerp(a0, a1, u), Mathf.Lerp(low, high, v), Mathf.Lerp(uneven, 0.95f, d)),
+                        On(0.5f * (a0 + a1), 0.5f * (y0 + y1), 1f));
                 }
             }
+            // Schlussstein: eine Kappe mit runder Kante
+            float yTop = IglooHeight * (IglooCourses - 1) / IglooCourses + 0.4f * IglooJointWidth;
+            p.Grid(28, 7, (u, v) =>
+            {
+                float edge = Mathf.Max(0f, v * 7f - 1f) / 6f;   // erste Reihe = eingesunkener Rand
+                float y = Mathf.Lerp(yTop, IglooHeight, 1f - (1f - edge) * (1f - edge));
+                return On(360f * u, y, v <= 0f ? 0.95f : 1.008f);
+            }, Vector3.up);
+        }
 
-            // Tunnel: halber Schneezylinder vor der Kuppel, darin der dunkle Eingang (heißt „Door“: MG1 färbt ihn warm).
-            // Nach Süden (−z): weg vom Wind aus Nordwest (Leveldaten) und zur Spielkamera hin – früher zeigte er nach
-            // Norden und man sah ihn nie.
-            var tunnel = Make(PrimitiveType.Cylinder, t, new Vector3(0, 0.01f, -0.36f), new Vector3(0.28f, 0.11f, 0.32f), Palette.Igloo, "Entrance");
-            tunnel.transform.localRotation = Quaternion.Euler(90f, 0, 0);
-            SetSurface(tunnel, ArtStyle.Surface.Snow);
-            var door = Make(PrimitiveType.Cylinder, t, new Vector3(0, 0.01f, -0.473f), new Vector3(0.17f, 0.004f, 0.22f), Palette.Door, "Door");
-            door.transform.localRotation = Quaternion.Euler(90f, 0, 0);
-            return root;
+        /// <summary>Tunnel vor der Kuppel: zwei Bögen aus Keilsteinen, vorn die Stirnseiten.</summary>
+        private static void TunnelBlocks(MeshParts p)
+        {
+            const int stones = 5;
+            const float front = -0.474f, mid = -0.375f, back = -0.27f, gap = 2.2f;
+            Vector3 On(float deg, float rx, float ry, float z) => new Vector3(Mathf.Cos(deg * Mathf.Deg2Rad) * rx, Mathf.Sin(deg * Mathf.Deg2Rad) * ry, z);
+            for (int k = 0; k < stones; k++)
+            {
+                float a0 = 180f * k / stones + (k == 0 ? 0f : gap), a1 = 180f * (k + 1) / stones - (k == stones - 1 ? 0f : gap);
+                var outward = On(0.5f * (a0 + a1), 1f, 1f, 0f);
+                for (int ring = 0; ring < 2; ring++)
+                {
+                    float z0 = ring == 0 ? front : mid + 0.004f, z1 = ring == 0 ? mid - 0.004f : back;
+                    p.Pillow(6, 3, 0.08f, (u, v, d) => On(Mathf.Lerp(a0, a1, u), 0.146f - 0.018f * d, 0.172f - 0.018f * d, Mathf.Lerp(z0, z1, v) + (v <= 0f ? 0.006f : 0f)), outward);
+                }
+                p.Pillow(6, 3, 0.1f, (u, v, d) => On(Mathf.Lerp(a0, a1, u), Mathf.Lerp(0.092f, 0.140f, v), Mathf.Lerp(0.117f, 0.166f, v), front + 0.022f * d), Vector3.back);
+            }
         }
 
         /// <summary>Radius der Iglukuppel in Höhe <paramref name="y"/> (Ellipse aus <see cref="IglooRadius"/>, <see cref="IglooHeight"/>).</summary>
@@ -385,8 +452,26 @@ namespace SFE.Game
             var root = new GameObject("SnowWall");
             root.transform.SetParent(parent, false);
             root.transform.localScale = Vector3.one * scale;
-            SetSurface(Make(PrimitiveType.Cube, root.transform, new Vector3(0, 0.22f, 0), new Vector3(0.92f, 0.44f, 0.92f), Palette.Wall, "Block"), ArtStyle.Surface.Snow);
-            SetSurface(Make(PrimitiveType.Cube, root.transform, new Vector3(0, 0.46f, 0), new Vector3(0.70f, 0.06f, 0.70f), Palette.Snow, "Top"), ArtStyle.Surface.Snow);
+            // Zwei Lagen im Verband, jeder Block etwas anders gedreht und groß; außen bleibt es ein Feld (0,92 m).
+            Part("snowWall", p =>
+            {
+                var rnd = new System.Random(5);
+                float R(float amount) => ((float)rnd.NextDouble() - 0.5f) * 2f * amount;
+                for (int layer = 0; layer < 2; layer++)
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        float split = 0.12f * side * (layer == 0 ? 1f : -1f), y = 0.11f + layer * 0.215f;
+                        for (int half = -1; half <= 1; half += 2)
+                        {
+                            float w = 0.45f - half * split;
+                            var at = new Vector3(half * (0.455f - w / 2f) + R(0.006f), y, side * 0.225f + R(0.006f));
+                            var size = new Vector3(w, 0.205f, 0.44f);
+                            if (layer == 1) { at = new Vector3(at.z, at.y, at.x); size = new Vector3(size.z, size.y, size.x); }
+                            p.Box(at, size, Quaternion.Euler(0, R(1.2f), 0), 0.035f);
+                        }
+                    }
+            }, root.transform, Vector3.zero, Palette.Wall, "Block", ArtStyle.Surface.Snow);
+            Props.SnowCap(root.transform, new Vector3(0, 0.42f, 0), 0.86f, 0.86f, 0.075f).name = "Top";
             return root;
         }
 
@@ -395,7 +480,17 @@ namespace SFE.Game
             var root = new GameObject("Puddle");
             root.transform.SetParent(parent, false);
             root.transform.localScale = Vector3.one * scale;
-            Make(PrimitiveType.Cylinder, root.transform, new Vector3(0, 0.01f, 0), new Vector3(0.85f, 0.01f, 0.75f), Palette.Water, "Water");
+            // Unregelmäßiger Umriss mit angetautem Eisrand – eine Schmelzpfütze ist kein Kreis.
+            Vector3 Shore(float u, float grow, float y)
+            {
+                float a = 2f * Mathf.PI * u, cx = Mathf.Cos(a), cz = Mathf.Sin(a);
+                float r = (0.80f + 0.42f * Mathf.PerlinNoise(cx * 1.4f + 9f, cz * 1.4f + 9f)) * grow;
+                return new Vector3(cx * r * 0.42f, y, cz * r * 0.37f);
+            }
+            Part("puddle", p => p.Grid(48, 1, (u, v) => Shore(u, 1f - v, 0.014f), Vector3.up), root.transform, Vector3.zero, Palette.Water, "Water",
+                ArtStyle.Surface.Water);
+            Part("puddleRim", p => p.Grid(48, 6, (u, v) => Shore(u, 0.94f + 0.16f * v, 0.026f * Mathf.Sin(Mathf.PI * v)), Vector3.up), root.transform,
+                Vector3.zero, Palette.IceShadow, "Rim", ArtStyle.Surface.Ice);
             return root;
         }
     }

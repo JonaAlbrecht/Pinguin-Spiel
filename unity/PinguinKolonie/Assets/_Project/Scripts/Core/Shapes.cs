@@ -24,7 +24,7 @@ namespace SFE.Game
             return m;
         }
 
-        /// <summary>Ersatz für Unitys Kugel, Zylinder und Kapsel in denselben Maßen; null = Unitys Mesh behalten (Würfel, Ebene).</summary>
+        /// <summary>Ersatz für Unitys Kugel, Zylinder und Kapsel in denselben Maßen; null = Unitys Mesh behalten (Ebene). Würfel: <see cref="Box"/>.</summary>
         public static Mesh ForPrimitive(PrimitiveType type, int segments)
         {
             if (segments < 3) return null;
@@ -35,6 +35,27 @@ namespace SFE.Game
                 case PrimitiveType.Capsule: return Capsule(segments);
                 default: return null;
             }
+        }
+
+        private const string MetricPrefix = "metric:";
+
+        /// <summary>Hat dieses Mesh UV in Metern (<see cref="MeshParts"/>)? Dann kachelt die Struktur je Meter statt je Teil.</summary>
+        public static bool IsMetric(Mesh m) => m != null && m.name.StartsWith(MetricPrefix, StringComparison.Ordinal);
+
+        /// <summary>Zusammengesetztes Bauteil, einmal gebaut und geteilt. Der Schlüssel muss alle Maße enthalten.</summary>
+        public static Mesh Parts(string key, Action<MeshParts> build) => Cached(MetricPrefix + key, () =>
+        {
+            var p = new MeshParts();
+            build(p);
+            return p.ToMesh();
+        });
+
+        /// <summary>Würfel der Kantenlänge 1 (wie Unitys Würfel) mit Fase, passend für ein Teil von <paramref name="world"/> Metern.</summary>
+        public static Mesh Box(Vector3 world)
+        {
+            float Mm(float x) => Mathf.Max(0.001f, Mathf.Round(Mathf.Abs(x) * 1000f) / 1000f);
+            var size = new Vector3(Mm(world.x), Mm(world.y), Mm(world.z));
+            return Cached($"{MetricPrefix}box{size.x}_{size.y}_{size.z}", () => MeshParts.UnitBox(size));
         }
 
         /// <summary>Kugel mit Durchmesser 1 um den Ursprung (wie Unitys Kugel).</summary>
@@ -184,7 +205,97 @@ namespace SFE.Game
                     b.Tri(v01, v11, v10, sub);
                 }
             }
-            return b.ToMesh();
+            var mesh = b.ToMesh();
+            if (!ArtStyle.Shading.Flat) JoinNormals(mesh, rings, steps, range >= 360f);
+            return mesh;
+        }
+
+        /// <summary>
+        /// Naht und Pole glätten: Erste und letzte Spalte liegen aufeinander, an den Polen alle Eckpunkte eines Rings. Unity
+        /// mittelt Normalen nur über gemeinsame Eckpunkte – sonst sieht man hinten eine Naht und oben einen Stern.
+        /// </summary>
+        private static void JoinNormals(Mesh mesh, IList<Vector3> rings, int steps, bool closed)
+        {
+            var n = mesh.normals;
+            int cols = steps + 1;
+            for (int i = 0; i < rings.Count; i++)
+            {
+                if (closed) n[i * cols] = n[i * cols + steps] = (n[i * cols] + n[i * cols + steps]).normalized;
+                if (rings[i].y > 1e-5f) continue;
+                var sum = Vector3.zero;
+                for (int j = 0; j < cols; j++) sum += n[i * cols + j];
+                for (int j = 0; j < cols; j++) n[i * cols + j] = sum.normalized;
+            }
+            mesh.normals = n;
+            mesh.RecalculateTangents();
+        }
+
+        /// <summary>
+        /// Kleidungsstück: ein Stück Körperoberfläche (<see cref="Revolve"/>), um <paramref name="grow"/> vergrößert, mit
+        /// geschlossenen Rändern – vorher waren Schal und Kittel hauchdünne Schalen, unter die man sehen konnte.
+        /// <paramref name="puff"/> rundet Ober- und Unterkante (Strick), 0 = gerade Kante (Stoff).
+        /// </summary>
+        public static Mesh Garment(Vector3[] rings, int segments, float depth, float a0, float a1, float grow, float puff)
+        {
+            const float inside = 0.985f;
+            int steps = Mathf.Max(1, Mathf.CeilToInt(segments * (a1 - a0) / 360f - 0.001f)), last = rings.Length - 1;
+            // Hüte schließen über dem Scheitel: dort hilft Vergrößern nicht (Radius 0), also abheben – sonst schaut der Kopf durch.
+            float lift = rings[last].y < 0.01f ? 0.15f * (grow - 1f) : 0f;
+            Vector3 At(int i, int j, float g)
+            {
+                float a = (a0 + (a1 - a0) * j / steps) * Mathf.Deg2Rad, r = rings[i].y * g;
+                return new Vector3(Mathf.Sin(a) * r, rings[i].x + (g > 1f ? lift * Mathf.Sqrt((float)i / last) : 0f), rings[i].z + Mathf.Cos(a) * r * depth);
+            }
+            float Swell(int i)
+            {
+                float t = Mathf.Abs(2f * i / last - 1f);
+                return Mathf.Lerp(grow, Mathf.Lerp(1f, grow, Mathf.Sqrt(Mathf.Max(0f, 1f - t * t * t * t))), puff);
+            }
+            var v = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var tris = new List<int>();
+            // Streifen aus zwei Punktreihen; eigene Eckpunkte je Streifen, damit der Rand eine Kante bleibt.
+            void Strip(int count, Func<int, Vector3> p, Func<int, Vector3> q, Func<int, Vector2> uvP, Func<int, Vector2> uvQ, Vector3 outward)
+            {
+                int o = v.Count;
+                for (int k = 0; k <= count; k++) { v.Add(p(k)); v.Add(q(k)); uv.Add(uvP(k)); uv.Add(uvQ(k)); }
+                bool flip = Vector3.Dot(Vector3.Cross(p(1) - p(0), q(1) - p(0)), outward) < 0f;
+                for (int k = 0; k < count; k++)
+                {
+                    int a = o + 2 * k, b = a + 2, c = a + 1, d = a + 3;
+                    tris.Add(a); tris.Add(flip ? d : b); tris.Add(flip ? b : d);
+                    tris.Add(a); tris.Add(flip ? c : d); tris.Add(flip ? d : c);
+                }
+            }
+            Vector2 Uv(int i, int j) => new Vector2((a0 + (a1 - a0) * j / steps) / 360f + 0.5f, rings[i].x);
+
+            int cols = steps + 1;
+            for (int i = 0; i <= last; i++)
+                for (int j = 0; j < cols; j++) { v.Add(At(i, j, Swell(i))); uv.Add(Uv(i, j)); }
+            for (int i = 0; i < last; i++)
+                for (int j = 0; j < steps; j++)
+                {
+                    int p00 = i * cols + j, p10 = p00 + cols;
+                    tris.Add(p00); tris.Add(p00 + 1); tris.Add(p10);
+                    tris.Add(p00 + 1); tris.Add(p10 + 1); tris.Add(p10);
+                }
+            Strip(steps, j => At(0, j, Swell(0)), j => At(0, j, inside), j => Uv(0, j), j => Uv(0, j), Vector3.down);
+            Strip(steps, j => At(last, j, Swell(last)), j => At(last, j, inside), j => Uv(last, j), j => Uv(last, j), Vector3.up);
+            bool closed = a1 - a0 >= 360f;
+            if (!closed)
+            {
+                Vector3 Along(float deg) => new Vector3(Mathf.Cos(deg * Mathf.Deg2Rad), 0f, -Mathf.Sin(deg * Mathf.Deg2Rad));
+                Strip(last, i => At(i, 0, Swell(i)), i => At(i, 0, inside), i => Uv(i, 0), i => Uv(i, 0), -Along(a0));
+                Strip(last, i => At(i, steps, Swell(i)), i => At(i, steps, inside), i => Uv(i, steps), i => Uv(i, steps), Along(a1));
+            }
+            var m = new Mesh();
+            m.SetVertices(v);
+            m.SetUVs(0, uv);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            JoinNormals(m, rings, steps, closed);
+            m.RecalculateBounds();
+            return m;
         }
 
         /// <summary>Flache Platte aus einem sternförmigen Umriss (von <paramref name="center"/> aus sichtbar), Dicke 1 nach +Y.</summary>
