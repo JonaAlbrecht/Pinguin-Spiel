@@ -47,6 +47,7 @@ namespace SFE.Game
                 if (kalle[i] == now[i]) continue;
                 now[i] = kalle[i];
                 board.Show(now);
+                board.PuffAt(i);
                 Sfx.Play(Sfx.Sound.Plop, 0.6f);
                 yield return new WaitForSeconds(0.35f);
             }
@@ -56,7 +57,7 @@ namespace SFE.Game
             var rt = UIKit.Rect(layer, hud.Root);
             UIKit.Fill(rt);
             rt.SetSiblingIndex(0);
-            var bar = UIKit.Panel(rt, Palette.Panel, "Status");
+            var bar = UIKit.Board(rt, Palette.Panel, "Status");
             UIKit.PlaceFixed(bar.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -50), new Vector2(1300, 64));
             var status = UIKit.Label(bar.transform, "", 28, Palette.TextLight, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Fill(status.rectTransform);
@@ -67,7 +68,7 @@ namespace SFE.Game
             var day = sim.Result();
             Sfx.Play(Sfx.Sound.Wrong, 0.5f);
 
-            var banner = UIKit.Panel(rt, Palette.PanelLight, "Result");
+            var banner = UIKit.Window(rt, "Result", stripe: false);
             UIKit.PlaceFixed(banner.rectTransform, new Vector2(0.5f, 0f), new Vector2(0, 330), new Vector2(1200, 90));
             var text = UIKit.Label(banner.transform, data.Ui("mg3HallResult", day.Delivered, level.Target, day.Spoiled), 30, Palette.Text,
                 TextAnchor.MiddleCenter, FontStyle.Bold);

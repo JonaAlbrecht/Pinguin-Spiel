@@ -245,3 +245,101 @@ Meer), Gleis mit Prellbock vor dem Hub (das Gleis soll sichtbar in die Ferne fü
 und Splatmaps, schwer für WebGL, nicht über `Palette`/`ArtStyle` steuerbar), ein gemaltes Berg-Panorama im Himmel (fremde
 Textur, keine Tiefe, ADR-16/27), Fels als eigenes Teilmesh je Dreieck (harte Dreiecksstufen), Hub-Kamera flacher stellen,
 damit die Berge im Bild sind (ändert das Spielgefühl – Frage an Jona).
+
+## 2026-12-27 – Zwölf Techniken aus einem Reel
+
+**ADR-32 Fehlende Bildtechniken ergänzt, jede einzeln schaltbar.** Auftrag von Jona: Repo nach einem Instagram-Reel
+(holcdenis, Schnee-Rallye in three.js) überarbeiten, das zwölf Techniken nacheinander zuschaltet. Sechs hatte das Spiel seit
+ADR-27/28. Neu: (1) Eisfläche im Hub mit gemalten Schneefahnen, Rissen und Rauheitskarte (Oberfläche `IceField`,
+1024er-Bilder, beim Start gerechnet); (2) Schneeleuchten: weiche Lichtgrenze, für die feste Sonne in ein Leuchtbild des
+Geländes gerechnet; (3) `SnowParticles`: Flocken und aufgewirbelter Schnee als ein Mesh, ersetzt 90 Würfel in MG2;
+(4) Lichtschein um Laternen; (5) Farbstimmung über `SplitToning`. (4) und (5) nur in Szenen im Freien
+(`RenderLook.AddOutdoor`), weil Farben auf den Spielbrettern Daten sind. Tundra und Schneehaufen in MG2 bekommen die
+Schnee-Oberfläche. Schalter: `LookEffect`; die Stilprobe rendert `wirkung_0…5`. „Sparsam“ zeigt halb so viele Flocken.
+Geprüft: Kompilierung gegen die DLLs von Unity 6000.4.10f1, Eismuster als Python-Nachbildung angesehen. **Nicht geprüft:** Bild
+und Leistung in Unity – Stilprobe und Spieltest stehen aus, alle Stärken sind Startwerte.
+Verworfen: ebene Spiegelung (rendert die Szene zweimal und braucht einen eigenen Shader; aus 50° spiegelt Eis nur wenige Prozent),
+Bewegungsunschärfe über das ganze Bild (Spiel zum Lesen und Klicken aus ruhiger Kamera, kann Übelkeit auslösen), eigene
+Shader für Schnee (ADR-06/27: ohne eigene Shader), Unitys Partikelsystem (nicht in der Paketliste).
+
+## 2026-12-27 – Realistischere Assets
+
+**ADR-33 Erst Form und Material im Code verbessern, keine fremden Scans.** Auftrag von Jona: viele Assets realistischer machen,
+dazu Recherche zu Rendern und Import. Vorher bestanden Requisiten aus scharfkantigen Quadern, Zylindern und Kugeln. Neu: `MeshParts` baut
+aus vielen Teilen ein Mesh je Material, mit gefasten Kanten und flächengewichteten Normalen; `Props` und `FishFactoryPieces`
+bauen Kisten, Schilder, Gleis, Labor, Schlitten, Zug, Kutter, Maschinen, Robo-Robbe und Möwe daraus; Iglu und Schneewall
+bestehen aus einzelnen Blöcken; Pinguine haben gemalte Ohrflecken und Kehle, Federstruktur, Strick und Hüte mit Rand. Neue
+Oberflächen `Wood`, `Painted`, `Fabric`, ohne eigene Shader. Olafs Hut sitzt höher (Pupillen ragten durch die Krempe). Grundflächen und
+gesuchte Teilnamen sind unverändert. Kosten (Probeaufbau, gleiche Szene vorher → nachher): Fischfabrik-Bausteine 64 → 58
+Zeichenaufrufe, 6 560 → 35 498 Dreiecke; zehn Figuren 155 → 139, 72 756 → 80 880; Siedlungsteile 44 → 16, 4 620 → 5 884.
+Polybudget in docs/04 darum angehoben.
+Geprüft: Kompilierung gegen die Unity-DLLs; Meshes und Texturen aus dem echten C#-Code in Blender gerendert. **Nicht geprüft:** Bild, Leistung,
+Startzeit und Build-Varianten in Unity.
+Verworfen: gescannte CC0-Texturen und Modelle jetzt einbauen (widerspricht ADR-16, Lizenzprüfung M-03 offen – als Vorschlag in docs/04
+§6.5); Fell in Schalen (viele Lagen, die bekannte URP-Lösung braucht Geometry-Shader, die WebGL 2 nicht hat); glTF als Standardformat
+(Zusatzpaket ohne Gewinn bei eigenen Modellen); gebackene Trim-Sheets (brauchen ein Backprogramm, Fasen leisten hier dasselbe).
+Quellen: Unity-Handbuch (FBX Importer, WebGL Texture Compression, WebGL Graphics), glTFast-Handbuch, Blender-Handbuch (Weighted Normal, FBX),
+Blender-Fehlerbericht 65478, Lizenzseiten von Poly Haven und ambientCG.
+
+**ADR-34 Gescannte CC0-Oberflächen, Pinguine mit echtem Gefieder, neue Robo-Robbe.** Rückmeldung von Jona (27.12.2026): Die Robo-Robbe ist
+nicht zu erkennen, den Pinguinen fehlen Gefieder, deutliche Flügel und ausdrucksvollere Gesichter; freie Oberflächen sind erlaubt. Das
+lockert ADR-16 und ersetzt den verworfenen Punkt in ADR-33. Schnee (ambientCG Snow006), Holz (Wood062) und Metall (Poly Haven
+green_metal_rust) liefern Struktur, Helligkeit und Glanz, die Farbe bleibt aus `Palette` (`tools/prepare_surfaces.py`, `ASSET_LICENSES.md`).
+JPG statt PNG und ohne LFS (zusammen rund 2,7 MB). Gefieder und Augen malt `Plumage`, die Robbe steht in `FishFactoryPieces.RoboSeal`.
+Kosten: Figur im Schnitt 8 400 → 9 800 Dreiecke (Frieda 13 232), Figurenaufbau im Probelauf (.NET) rund 0,2 → 0,8 s; Budget in docs/04 angehoben.
+Verworfen: viele der CC0-Oberflächen, die selbst gerechnet statt aufgenommen sind (Snow010A, Metal046A) – kein Gewinn gegenüber den eigenen;
+Fell in Schalen (siehe ADR-33); Federn als einzelne Meshes (Dreiecke). **Offen:** Lizenzprüfung M-03; Bild, Ladezeit und Build in Unity.
+
+**ADR-35 Wolkenschatten und Rauch, weiter keine Bewegungsunschärfe.** Anlass: zweiter Reel von Jona (adilet.fndr, Flugspiel, sechs Techniken:
+Geometrie, Materialbilder, Lichtstreuung, Wolken, Partikel, Bewegungsunschärfe). Die ersten drei hat das Spiel (ADR-27/31/33/34). Neu:
+Wolkenschatten als Lichtmaske der Sonne (die Kamera schaut nach unten und sieht den Himmel kaum), Rauchfahne `SmokeTrail` an Kalles
+Schlitten statt einer pulsierenden Kugel. Verworfen: räumliche Wolken (eigener Shader, teuer in WebGL, kaum im Bild), GPU-Partikel (WebGL 2
+hat keine Compute-Shader), Bewegungsunschärfe (Grund wie in ADR-32). **Nicht geprüft:** Bild und Leistung in Unity.
+
+**ADR-36 Sachliche Bedienelemente aus einer Hand.** Anlass: Jona möchte Knöpfe, Schieberegler usw. professionalisieren und hat aus zwei
+Entwürfen „sachlich“ gewählt. Alle Bedienelemente kommen jetzt aus `UIKit.Controls` mit festen Knopfarten (`ButtonLook`); runde Ecken,
+Rahmen, Schatten und Symbole rechnet `UiShapes` beim Start, die Farbe bleibt aus `Palette`. Lautstärke ist ein Schieberegler statt drei
+Stufen, Ja/Nein-Einstellungen sind Schalter, Ampeln und Sterne haben Symbole. Annahme: „sachlich“ gilt für alle Bedienelemente.
+Verworfen: spielerischer Entwurf (dicke, runde Knöpfe mit Kante), Symbolbilder oder Symbolschrift von außen (Lizenzprüfung, Größe),
+Umstieg auf UI Toolkit (docs/04 nennt es, gebaut ist uGUI; Umbau ohne Gewinn für Spielende). **Nicht geprüft:** Bild in Unity.
+
+**ADR-37 Porträts und Titelfoto aus den Spielfiguren.** Anlass: nach den Knöpfen (ADR-36) kamen Sprechblasen, Titelbild und die
+„So macht's Siemens“-Karten an die Reihe. Wer spricht, zeigt jetzt ein rundes Porträt mit Ring und Streifen in der Farbe der Figur;
+„2 von 4“ sagt, wie lang das Gespräch noch ist. `Portraits` baut die Figur weit über der Welt auf, fotografiert sie einmal und
+behält das Bild. Die Karte hat eine Tabelle mit Pfeilen, Kundennutzen mit Haken und einen geraden, weiterhin roten Entwurfs-Hinweis.
+Verworfen: gezeichnete Porträts als Bilddateien (liefen bei jeder Änderung der Figuren auseinander, Lizenz), laufende zweite Kamera
+für bewegte Porträts (Leistung in WebGL), Text Buchstabe für Buchstabe (bremst beim Lesen). **Nicht geprüft:** Bild in Unity,
+kurzer Ruckler beim ersten Satz einer Figur.
+
+**ADR-38 Figuren bewegen sich aus Rechenregeln statt Animationsdateien.** Anlass: Jona fragte nach Hintergründen und Animationen und wollte alles
+in einem Zug. `PenguinMotion` sitzt an jeder Figur: atmen, blinzeln, umsehen, watscheln mit Schritten, beim Sprechen Flügel und Schnabel. Laufen
+erkennt sie an ihrer Wurzel, Sprechen meldet das `Hud`. Lider und Schnabel wechseln zwischen fertigen Formen – kein Zeichenaufruf mehr.
+Verworfen: Skelett mit Clips aus Blender (docs/04 §6; die Figuren entstehen im Code, zwei Wahrheiten für jede Form). **Nicht geprüft:** Wirkung in Unity.
+
+**ADR-39 Räume statt leerem Himmel hinter den Spielbrettern.** ZWILLIS Bildschirme liegen jetzt im Boden des Labors, Kalles Fischfabrik ist eine
+Halle am Kai mit Tor für den Zug, hinter dem Polar-Express stehen verschneite Berge (Kamera dort 8° statt 12°, sonst kein Himmel; Dunst draußen wie
+im Hub). Flächen neben dem Brett sind hell und kontrastarm, alles wird je Material zusammengefasst. Der niedrige Südwall der Halle entfiel. Verworfen: Panoramabild als Hintergrund
+(falsche Perspektive bei schräger Kamera, Lizenz), das Labor des Hubs wiederverwenden (zu klein für das 24er-Brett). **Nicht geprüft:** Bild, Bildrate und Ladezeit in Unity.
+
+**ADR-40 Maschinen und Robo-Robben fahren an und bremsen.** Robben fahren Runden: Kiste hin, abgeben, wenden, leer zurück; begonnene Wege enden auch
+dann zu Hause, wenn die Simulation sie schon freigibt. Gedränge sieht man als Stocken und leichtes Ruckeln. Sägeblatt, Presse, Sortiertisch und Band laufen
+nur, während gearbeitet wird; Kutter und Zug fahren längs statt seitlich. Nur Anzeige: Simulation und Golden Files unverändert. Verworfen: Wege um
+Hindernisse herum (die Simulation kennt keine Wege, nur Zeiten). **Nicht geprüft:** Eindruck im Zeitraffer.
+
+**ADR-41 Siedlungsbrett 18 × 18 statt 24 × 24.** Jona fand die Siedlung zu klein und hat 18 × 18 entschieden. Das Brett ist 324 statt 576 Felder groß, die Kamera steht näher; ein Feld ist im
+Bild rund 43 % größer. Budget, Ziele und Materialwerte bleiben. Weil der Brettrand keine Wärme durchlässt, wird es etwas
+wärmer: Die Iglus der Beispiel-Siedlung liegen bei -6,3 bis -2,1 Grad (vorher -7,8 bis -3,6). In 400 zufälligen, dichten Siedlungen
+schmelzen rund 29 % mehr Iglus, 9 % mehr sind gemütlich. Beispiel (12 von 12 gemütlich), Kalles Versuch (alle schmelzen) und der
+Versuch ohne Wind gehen aus wie vorher. Die Prüf-Siedlung für zwei Schmelz-Durchläufe wurde angepasst, weil sie auf dem kleinen
+Brett nur noch einen brauchte.
+**Verworfen:** 20 × 20 (nur 15 % größer), 16 × 16 (bis 10 Grad Abweichung, Schwierigkeit neu abzustimmen), 14 × 14 (Beispiel-Siedlung
+schmilzt), nur die Kamera näher (Brettrand läge unter Kopfzeile und Werkzeugleiste). **Nicht geprüft:** Spielgefühl und Bild in Unity.
+
+**ADR-42 Pip findet den Weg, Wölkchen bei Schmelzen, Bauen, Bremsen.** Anlass war ein Reel mit zehn freien Werkzeugen (Wicked Engine, Jolt, Effekseer,
+Terrain3D, Voxel Tools, Material Maker, Recast Navigation, drei ungenannte). Übernommen sind zwei Ideen, keine Werkzeuge.
+(1) `HubPath`: Klicks im Hub suchen den kürzesten Weg um Wände und Figuren herum und durch die Labortür. Vorher lief Pip geradeaus gegen die Wand,
+und ein angeklicktes Gespräch begann dann durch sie hindurch; Gespräche brauchen jetzt freie Sicht, auch mit E. In einer Rechenprobe mit 1500 Klicks,
+absichtlich viele am Labor, blieb Pip vorher rund 570-mal hängen, jetzt nie; ein Weg kostet im Mittel unter 1 ms.
+(2) `Puffs`: Dampf, Schneewölkchen, Bremsstaub. Nur Anzeige: Simulation und Golden Files unverändert.
+**Verworfen:** Unitys NavMesh (zusätzliches Paket für ein Gebäude), Effekseer und Unitys Partikelsystem (weiteres Paket, größerer Download),
+eigene Engine oder Godot-Erweiterungen (passen nicht zu Unity). Kisten, Schilder und Laternen sind wie bisher keine Hindernisse. **Nicht geprüft:** Bild und Bildrate in Unity.

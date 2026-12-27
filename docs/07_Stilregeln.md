@@ -24,15 +24,23 @@ dass keine Farbe an der Palette vorbeigeht.
    | `siedlung.png` | Scholle im Meer mit Iglu, Laterne, Schneewall, Pfütze und Figuren – stimmen Größen und Farben zueinander? |
    | `spielansicht.png` | dieselbe Szene so groß wie im Hub (50°, 24 m) – was hier verschwindet, lohnt kein Detail |
    | `siedlung_sparsam.png` | die Siedlung in der Stufe „Sparsam“ – muss gleich aussehen, nur ohne Bloom, Umgebungsverdeckung und Laternen-Schatten |
+   | `fabrikteile.png` | alle Bausteine der Fischfabrik aus der Nähe (ADR-33) |
+   | `fahrzeuge.png` | Kalles Schlitten, Pips Zug, Kiste |
    | `kalle_siedlung.png` | Kalles Versuch draußen im Hub: dasselbe Raster, dieselben Bausteine und dieselbe Kamera wie in `HubWorld.PlayKalleAttempt` – stehen Laternen und Iglus einzeln? |
    | `hub.png` | der Hub aus der Spielkamera (50°, 24 m) über dem Huddle-Platz – Figuren, Labor, Gleis wie im Spiel (`HubWorld.BuildScenery`) |
    | `hub_rand.png` | Pip am Nordostrand der begehbaren Fläche, Blick Richtung Gleis – darf keine Kante ins Leere zeigen |
    | `hub_west.png` | Pip am Westrand vor Kalles Baustelle – Übergang vom Eis in die verschneite Ebene |
    | `hub_weit.png` | vom Pass zurück auf Hub, Schneeebene und die gestaffelten Berge |
    | `hub_pass.png` | aus Augenhöhe am Bahnsteig das Gleis entlang in den Pass – verschwindet es über dem Sattel in der Ferne, trifft der Himmel nur auf Berge? |
+   | `wirkung_0_ohne.png` … `wirkung_7_….png` | derselbe Blick ohne die Bildwirkungen aus ADR-32 und ADR-35, dann kommt je Bild eine dazu – trägt jede etwas bei, stört keine? |
    | `laterne.png` | Laterne und Iglu nah von der Seite |
    | `laterne_brett.png` | dieselben Bausteine so wie auf dem Spielbrett in der Rechentafel (50°, 6,5 m, Feldabstand 1 m) – Laterne von oben erkennbar? |
-   | `oberflaeche.png` | Titel, Knöpfe, Fenster, Sprechernamen, Ampeln, Wärmeskala, Siemens-Primärfarben – beschriftet mit den Namen in `Palette.cs` |
+   | `oberflaeche.png` | Titel, alle Knopfarten (`ButtonLook`), alle Symbole (`Icon`), Schalter, Schieberegler, Auswahl, Fenster, Sprechernamen, Ampeln, Wärmeskala, Siemens-Primärfarben – beschriftet mit den Namen in `Palette.cs` |
+   | `bewegung.png` | sechs Augenblicke eines Schritts, drei Sprechhaltungen, Blinzeln (ADR-38) – Füße am Boden, Lider dicht? |
+   | `betrieb.png` | Robo-Robben in sechs Abschnitten einer Fahrt, Maschinen und Band im Lauf (ADR-40) |
+   | `effekte.png` | Dampf, Schneewölkchen und Bremsstaub in je drei Augenblicken (ADR-42) – zu sehen, aber kein Nebel? Am Boden keine harte Kante? |
+   | `labor.png`, `halle.png`, `tundra.png` | die Hintergründe aus den Kameras des Spiels (ADR-39) – ist das Brett das Auffälligste, sieht man nirgends ins Leere? |
+   | `portraets.png` | Gruppenbild des Titels und alle Porträts der Sprechblase – jedes Gesicht erkennbar, kein weißer Bauch ausgefressen? |
 
 ## 1. Farben (`Palette.cs`)
 
@@ -86,6 +94,31 @@ Vorher: matte Facetten im Diorama-Look (ADR-16) – zurück mit `Flat = true` un
 | **Kantenglättung** | 4× MSAA + SMAA (hoch), 2× MSAA + FXAA + 0,8–0,9 Auflösung (sparsam) | `RenderQuality` ändert eine Laufzeitkopie des Pipeline-Assets. Die Nachbearbeitung bleibt in beiden Stufen an – ohne Tonemapping frisst Schnee aus. |
 | **Neue Shader-Schalter** | Varianten-Materialien in `Resources/Materials/Varianten` | Wer in `Surfaces.ApplyTo` einen neuen Schalter (Keyword) setzt, führt danach „Render-Pipeline einrichten (URP)“ aus – sonst fehlt die Variante im Build (ADR-28). |
 
+### Zwölf Techniken für ein realistisches Bild (ADR-32)
+
+Vorlage ist ein Reel, das eine flache Schneeszene Schritt für Schritt realistisch macht (holcdenis, „Twelve words“). „Mach es
+realistisch“ sagt nicht, was fehlt – die Liste schon. Stand bei uns:
+
+| Technik | Stand | Wo |
+|---|---|---|
+| Prozedurales Rauschen | neu: Schneefahnen und Risse auf dem Eis; Gelände seit ADR-31 | `ArcticLandscape.IceAt`, Schalter `IceField` |
+| Normal-Maps | seit ADR-27; neu auch Tundra und Schneehaufen in MG2 | `SurfaceTextures` |
+| Rauheitskarte | neu: blankes Eis glänzt, Schnee daneben nicht | Oberfläche `IceField`, Schalter `IceField` |
+| Umgebungsverdeckung | seit ADR-27 | `Atmosphere.AmbientOcclusion` |
+| Himmel als Lichtquelle | seit ADR-27, prozedural statt Foto | `RenderLook.Sky`, Himmels-Cubemap |
+| Weiche Schatten | seit ADR-27 | `RenderQuality` |
+| Licht im Schnee (Subsurface Scattering) | neu, angenähert: weiche Lichtgrenze als Leuchtbild im Gelände | `ArtStyle.SnowGlow`, Schalter `SnowGlow` |
+| Partikel | neu: Flocken, aufgewirbelter Schnee unter Pips Füßen; ersetzt die Würfel-Flocken in MG2 | `SnowParticles`, Schalter `SnowDrift` |
+| Volumetrisches Licht | neu, angenähert: Lichtschein um Laternen, nur draußen | `Atmosphere.HazeSize/-Opacity`, Schalter `LanternHaze` |
+| Bewegungsunschärfe | nur für Flocken (Striche in Flugrichtung) | `SnowDrift.Exposure` |
+| Farbstimmung | ACES seit ADR-27; neu: kühle Schatten, warme Lichter, nur draußen | `Palette.GradeShadows/-Highlights`, Schalter `ColorGrade` |
+| Ebene Spiegelung | **bewusst nicht** | siehe ADR-32 |
+
+- Jede neue Wirkung ist ein Schalter: `RenderLook.SetEffect(LookEffect.…, false)`.
+- **Spielbretter bleiben unverändert.** Farben sind dort Daten (Wärmebild). Szenen im Freien melden sich mit
+  `RenderLook.AddOutdoor` an; nur dort wirken Lichtschein und Farbstimmung.
+- Das Schneeleuchten ist für die feste Sonne vorausberechnet. Wer die Sonne bewegt, muss es neu rechnen.
+
 ## 3. Landschaft um den Hub (`ArtStyle.Landscape`, `ArcticLandscape`)
 
 Seit 21.10.2026 (ADR-31, Spieltest: „Rand und Hintergrund müssen besser aussehen“). Vorher: runde Scholle in einem
@@ -95,6 +128,7 @@ Kolonie liegt weit im Inland (docs/02, Entscheidung Jona); das Gleis zur Küste 
 | Regel | Wert | Warum |
 |---|---|---|
 | **Keine Kante am Weg** | Eis eben bis `FlatRadius` 15 m, Pip läuft bis 13 m (`HubWorld.FloeRadius − 1`) | Das Eis geht über den Bildrand hinaus weiter; die Grenze von Pips Weg sieht man nicht. |
+| **Eis mit angewehtem Schnee** | Schneefahnen längs des Windes, höchstens `IceSnowCover` 0,7 deckend; Risse zwischen Platten von ≈ `CrackSpacing` 6 m | Eine einfarbige Fläche wirkt wie Papier. Nie ganz weiß, damit sich Iglus abheben (ADR-29, ADR-32). |
 | **Schnee steigt aus dem Eis** | Rand bei `SnowEdge` 19,5 m ± `SnowEdgeJag`, weicher Wulst `SnowBank` | Ein unregelmäßiger Rand statt eines zweiten Kreises; der Schnee liegt im Gelände knapp unter dem Eis und steigt heraus. |
 | **Wind formt den Schnee** | Dünen quer zum Nordwestwind (`DuneSpacing` 6 m), Windgangeln längs | Unter der Südostsonne fangen die Kämme Licht und Schatten; nur längs liegende Verwehungen wirkten flach. |
 | **Berge ringsum** | Vorberge 36 m / 7 m hoch, Kette 70 m / 22 m, Hauptkamm 108 m / 48 m | Vorne runde Kuppen, hinten scharfe Grate; der Dunst hellt die hinteren Ketten auf. |
@@ -130,6 +164,80 @@ Regel: **Rundungen sollen auf dem Bildschirm glatt wirken.**
   `Palette.IglooJoint` und ein dunkler Eingang nach Süden (zur Kamera, weg vom Nordwestwind) – die Kuppelfarbe bleibt
   frei für die Zustände in MG1 (kalt, gemütlich, schmilzt). Laterne: gusseiserner Mast und Dach als Drehprofil
   (`Shapes.Revolve`), leuchtender Glaskasten, das Dach kaum breiter als das Glas, damit man das Licht auch von oben sieht.
+
+### Realistische Requisiten (ADR-33)
+
+Was ein Modell künstlich wirken lässt, ist selten die fehlende Textur, sondern die Form. Reihenfolge, in der man nachbessert:
+
+1. **Keine messerscharfe Kante.** Jeder Quader hat eine Fase (`Detail.Bevel` = 1,2 cm) mit flächengewichteten Normalen: Die
+   Fläche bleibt eben, die Kante fängt Licht. Kommt bei `Prims.Make(Cube)` und `MeshParts.Box` von selbst.
+2. **Zeigen, woraus es gebaut ist.** Kiste = Latten und Eckleisten, Wand = Paneele mit Sockel, Boot = Spanten und Decksplanken.
+   Fugen sind Geometrie; dunkel werden sie durch die Umgebungsverdeckung, nicht durch aufgemalte Streifen.
+3. **Nichts schwebt, nichts durchdringt sich.** Tische haben Beine, Geländer Pfosten, Kleidung einen geschlossenen Rand.
+4. **Leicht ungleich.** Blöcke sind 1–2 % verdreht, Schneehaufen haben fünf Formen, Schneehauben sind ungleich hoch. Der Zufall hat einen festen Startwert.
+5. **Material passt zur Sache.** Neu in `ArtStyle.Surfaces`: `Wood` (Maserung längs des Bretts), `Painted` (lackiertes Blech), `Fabric` (Strick);
+   `Metal` ist gebürstet, Gefieder hat eine Federstruktur.
+
+- **Ein Material = ein Mesh:** Teile eines Gegenstands mit `Prims.Part(schlüssel, p => p.Box(…).Rod(…), …)` zusammenbauen
+  (`MeshParts`). So kostet mehr Detail keine zusätzlichen Zeichenaufrufe. Der Schlüssel muss alle Maße enthalten, die die Form ändern.
+- Requisiten für mehrere Szenen stehen in `Props`, die der Fischfabrik in `FishFactoryPieces`.
+- Teile, die das Spiel über ihren Namen sucht, behalten ihn: `Dome`, `Door`, `Lamp`, `Chimney`, `WingL`, `WingR`, `Body`.
+
+### Pinguine aus der Nähe (ADR-34)
+
+- **Gefieder** (`Plumage`): Jede Feder wird einzeln gemalt und ist einfarbig; Farbbild und Struktur stammen aus derselben Rechnung.
+  Runde, ausgefranste Spitzen – spitze Bögen sehen nach Fischschuppen aus. Dunkle Federn haben einen hellen Saum, sonst liest man sie nicht.
+  Das Gefieder ist nur **angedeutet** (`ArtStyle.Feathers`): aus Spielentfernung wirkt der Pinguin glatt, erst aus der Nähe sieht man Federn.
+- **Flügel**: breites Paddel mit Schwungfedern am Hinterrand, um `WingTurn` nach vorn gedreht, damit man von vorn die Fläche sieht. Wer
+  etwas hält, greift mit dem Flügel danach (`Held`).
+- **Gesicht**: Wangen, Augenhöhlen und Brauenbogen sind Relief (`Relief`), Lider und Brauen je Figur einstellbar (`MoodOf`).
+  Hüte und Schirme sitzen über den Brauen: Die Kamera schaut von oben, eine tiefe Krempe verdeckt die Augen.
+
+### Gescannte Oberflächen (ADR-34)
+
+Schnee, Holz, Metall und Lack nutzen Scans aus `Resources/Surfaces` – nur Struktur, Helligkeit und Glanz, nie die Farbe. Vergleich mit den
+gerechneten Oberflächen: `ArtStyle.Surfaces.Scans = false`. Schnee bleibt hell (dunkle Flecken wirken schmutzig), Maschinen bleiben sauber.
+
+### Wolkenschatten und Rauch (ADR-35)
+
+`ArtStyle.Clouds` und `ArtStyle.Smoke`, Schalter `LookEffect.CloudShadows` und `LookEffect.Smoke`. Wolkenschatten nur in Szenen im Freien.
+
+### Bedienelemente (ADR-36)
+
+Alle Knöpfe, Fenster, Schalter, Regler, Ampeln und Sterne kommen aus `UIKit` (`UIKit.Controls.cs`), Formen und Symbole rechnet
+`UiShapes`, Maße stehen in `ArtStyle.Ui`, Farben je Knopfart in `Palette.ButtonColors`. Keine Bilddateien, keine zusätzliche Schrift.
+
+| Knopfart (`ButtonLook`) | Wofür |
+|---|---|
+| `Primary` | der eine Hauptschritt auf dem Bildschirm (Simulieren, Weiter, Fertig) |
+| `Secondary` | alles andere auf Fenstern und Tafeln |
+| `Side` | Nebenwege am Bildrand (Notizbuch, Beispiel laden) |
+| `Tool` / `Selected` | Werkzeugleiste, das aktive Werkzeug |
+| `Option` | Feld in einer Auswahl |
+| `Right` / `Wrong` | Auflösung nach einer Antwort |
+
+- Bedeutung nie nur über Farbe: Haken, Ausrufezeichen und Kreuz stehen immer dabei.
+- Gesperrt heißt blass mit grauer Schrift, nicht nur halb durchsichtig.
+- Porträts und Titelfoto macht `Portraits` aus den Figuren des Spiels (ADR-37), Ausschnitt in `ArtStyle.Portrait`. Neue Sprecher brauchen
+  nur eine Figur in `Prims.Look` mit derselben Kennung wie in der Dialogdatei; ohne Figur bleibt das Porträt weg.
+- Fenster (`UIKit.Window`) sind hell mit Petrol-Streifen und Schatten, Tafeln (`UIKit.Board`) dunkel.
+
+### Bewegung (ADR-38, ADR-40)
+- Alles in `ArtStyle.Motion`. Figuren bewegt `PenguinMotion`: atmen, blinzeln, umsehen, watscheln, sprechen. Kein anderes Skript dreht den „Body“;
+  wer eine Figur bewegt, verschiebt nur ihre Wurzel – das Laufen erkennt sie selbst.
+- Ein Flügel, der etwas hält (Tablet, Buch), bleibt still. Porträts und Stilprobe zeigen die Ruhehaltung.
+- Maschinen und Robo-Robben (`FishFactoryMotion`) fahren weich an und bremsen, nichts springt. Sie zeigen die Simulation, sie ändern sie nie.
+- Wackeln, Blinken und Pulsieren bleiben Zeichen für ein Problem (Gedränge, Stau) – nie als Schmuck.
+
+### Wölkchen (ADR-42)
+`Puffs` zeigt, wo gerade etwas passiert: Dampf über schmelzenden Iglus, Schnee beim Aufstellen eines Bausteins, Schneestaub beim
+Bremsen der Robo-Robben. Nur bei Handlungen, nicht beim Laden eines Bretts. Je Szene ein Zeichenaufruf und nur, solange etwas zu
+sehen ist; Werte in `ArtStyle.Puff`. Neue Anlässe rufen `Puffs.In(szene)` – kein Partikelsystem, kein eigenes Mesh.
+
+### Hintergründe (ADR-39)
+- `Backdrops` baut Labor und Halle, `ArcticLandscape.BuildTundra` die Berge hinter dem Polar-Express.
+- Hell und kontrastarm neben dem Brett; nichts Hohes südlich davon (die Kamera schaut von dort). Kräftige Farben gehören dem Brett.
+- Jeder Raum reicht über den Bildrand hinaus und wird mit `Prims.Merge` zu wenigen Objekten.
 
 ## 5. Proportionen (`ArtStyle.Proportion`)
 

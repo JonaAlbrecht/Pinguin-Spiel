@@ -65,7 +65,7 @@ namespace SFE.Game
         }
 
         /// <summary>Oberflächenarten. Welche ein Teil hat, entscheidet der Bau (Prims) – die Werte stehen in <see cref="Surfaces"/>.</summary>
-        public enum Surface { Default, Snow, Ice, Water, Glossy, Metal, Glow, Feather, Terrain }
+        public enum Surface { Default, Snow, Ice, Water, Glossy, Metal, Glow, Feather, Terrain, IceField, Wood, Painted, Fabric }
 
         /// <summary>
         /// Physikalische Oberflächen (URP Lit): Glanz, Metall, Struktur (prozedurale Normal-Map) und Leuchten.
@@ -80,6 +80,8 @@ namespace SFE.Game
                 public float Metallic;
                 /// <summary>Welche prozedurale Struktur (null = glatt) und wie stark.</summary>
                 public SurfaceTextures.Kind? Normal;
+                /// <summary>Struktur auch als Helligkeit (Maserung, Maschen): dunkelt die Palettenfarbe in den Vertiefungen ab.</summary>
+                public bool Shade;
                 public float NormalStrength = 1f;
                 /// <summary>Wiederholungen der Struktur je Meter (Struktur bleibt gleich groß, egal wie groß das Teil ist).</summary>
                 public float TilesPerMeter = 1f;
@@ -91,10 +93,25 @@ namespace SFE.Game
                 /// </summary>
                 public float Flow;
                 public float DetailTiling;
+                /// <summary>Eigene Struktur für die zweite Lage (null = dieselbe wie <see cref="Normal"/>) und ihre Stärke.</summary>
+                public SurfaceTextures.Kind? Detail;
+                public float DetailStrength;
+                /// <summary>
+                /// Glanz je Stelle aus einem Bild (Alpha-Kanal, malgenommen mit <see cref="Smoothness"/>) statt überall gleich.
+                /// Wer das setzt, muss dem Material ein <c>_MetallicGlossMap</c> geben (<see cref="ArcticLandscape"/>).
+                /// </summary>
+                public bool GlossMap;
+                /// <summary>
+                /// Helligkeit und Glanz aus einem gescannten Bild (ADR-34), sofern es eines gibt. Die Farbe kommt weiter aus der Palette.
+                /// </summary>
+                public bool Scan;
             }
 
+            /// <summary>Gescannte CC0-Oberflächen für Schnee, Holz und Metall (ADR-34). Aus = alles gerechnet wie in ADR-27/33.</summary>
+            public static bool Scans = true;
+
             public static readonly Spec Default = new Spec { Smoothness = Shading.Smoothness };
-            public static readonly Spec Snow = new Spec { Smoothness = 0.18f, Normal = SurfaceTextures.Kind.Snow, NormalStrength = 0.55f, TilesPerMeter = 0.9f };
+            public static readonly Spec Snow = new Spec { Smoothness = 0.18f, Normal = SurfaceTextures.Kind.Snow, NormalStrength = 0.9f, TilesPerMeter = 0.6f, Scan = true };
             public static readonly Spec Ice = new Spec { Smoothness = 0.62f, Normal = SurfaceTextures.Kind.Snow, NormalStrength = 0.35f, TilesPerMeter = 0.35f };
             public static readonly Spec Water = new Spec
             {
@@ -102,18 +119,46 @@ namespace SFE.Game
                 Flow = 0.35f, DetailTiling = 2.3f,
             };
             public static readonly Spec Glossy = new Spec { Smoothness = 0.86f };
-            public static readonly Spec Metal = new Spec { Smoothness = 0.58f, Metallic = 0.85f };
+            public static readonly Spec Metal = new Spec
+            {
+                Smoothness = 0.58f, Metallic = 0.85f, Normal = SurfaceTextures.Kind.Brushed, NormalStrength = 0.8f, TilesPerMeter = 1.5f, Scan = true,
+            };
+            /// <summary>Holz: gesägtes Brett, stumpf, Maserung längs (ADR-33).</summary>
+            public static readonly Spec Wood = new Spec
+            {
+                Smoothness = 0.2f, Normal = SurfaceTextures.Kind.Wood, NormalStrength = 0.9f, TilesPerMeter = 1.3f, Shade = true, Scan = true,
+            };
+            /// <summary>Lackiertes Blech: Wagenkästen, Maschinen, Bauhelm – glatt mit leicht unruhigem Glanz.</summary>
+            public static readonly Spec Painted = new Spec
+            {
+                Smoothness = 0.6f, Normal = SurfaceTextures.Kind.Brushed, NormalStrength = 0.6f, TilesPerMeter = 1f, Scan = true,
+            };
+            /// <summary>Strick und Wolle: Maschen, kein Glanz. Kacheln je Umfang, nicht je Meter (Kleidung hat Dreh-UV).</summary>
+            public static readonly Spec Fabric = new Spec
+            {
+                Smoothness = 0.08f, Normal = SurfaceTextures.Kind.Knit, NormalStrength = 0.8f, TilesPerMeter = 5f, Shade = true,
+            };
             /// <summary>Laternenglas: deutlich heller als Schnee in der Sonne (≈ 1,5), damit nur die Lampe blüht, nicht der Schnee.</summary>
             public static readonly Spec Glow = new Spec { Smoothness = 0.7f, Emission = 10f };
-            /// <summary>Gefieder: feine Struktur, leichter Glanz wie bei echtem Pinguin-Gefieder (dicht, ölig).</summary>
-            public static readonly Spec Feather = new Spec { Smoothness = 0.42f, Normal = SurfaceTextures.Kind.Snow, NormalStrength = 0.11f, TilesPerMeter = 6f };
+            /// <summary>
+            /// Gefieder: leichter Glanz wie bei echtem Pinguin-Gefieder (dicht, ölig). Die Federn selbst malt <see cref="Plumage"/>
+            /// und setzt sie als erste Lage; hier steht der feine Flaum darüber. Gleiche Shader-Schalter wie Wasser (_NORMALMAP, _DETAIL_MULX2).
+            /// </summary>
+            public static readonly Spec Feather = new Spec { Smoothness = 0.36f, Normal = SurfaceTextures.Kind.Feather, NormalStrength = 1f, TilesPerMeter = 6f,
+                Detail = SurfaceTextures.Kind.Feather, DetailStrength = 0.12f, DetailTiling = 11f };
 
             /// <summary>
             /// Gelände (ArcticLandscape): Schnee und Fels als gemaltes Farbbild über das ganze Netz, die Schneekörnung als
             /// zweite Lage (Detail-Normal-Map) mit eigener Kachelung – so geht Fels weich in Schnee über statt in Dreiecksstufen.
             /// Gleiche Shader-Schalter wie Wasser (_NORMALMAP, _DETAIL_MULX2).
             /// </summary>
-            public static readonly Spec Terrain = new Spec { Smoothness = 0.2f, Normal = SurfaceTextures.Kind.Snow, NormalStrength = 0.5f, DetailTiling = 1f };
+            public static readonly Spec Terrain = new Spec { Smoothness = 0.2f, Normal = SurfaceTextures.Kind.Snow, NormalStrength = 0.5f, DetailTiling = 1f, Emission = SnowGlow.Strength };
+
+            /// <summary>
+            /// Eisfläche im Hub (ADR-32): blankes Eis und angewehter Schnee aus einem gemalten Farbbild, dazu eine
+            /// Rauheitskarte – Eis glänzt, Schnee daneben nicht. Körnung als zweite Lage wie bei <see cref="Terrain"/>.
+            /// </summary>
+            public static readonly Spec IceField = new Spec { Smoothness = 0.9f, Normal = SurfaceTextures.Kind.Snow, NormalStrength = 0.4f, DetailTiling = 1f, GlossMap = true };
 
             public static Spec For(Surface s)
             {
@@ -127,6 +172,10 @@ namespace SFE.Game
                     case Surface.Glow: return Glow;
                     case Surface.Feather: return Feather;
                     case Surface.Terrain: return Terrain;
+                    case Surface.IceField: return IceField;
+                    case Surface.Wood: return Wood;
+                    case Surface.Painted: return Painted;
+                    case Surface.Fabric: return Fabric;
                     default: return Default;
                 }
             }
@@ -146,13 +195,21 @@ namespace SFE.Game
             }
 
             /// <param name="tiling">Wiederholungen der Struktur über das ganze Teil (<see cref="Prims.TilingFor"/>).</param>
-            public static void ApplyTo(Material m, Surface surface, int tiling = 1)
+            public static void ApplyTo(Material m, Surface surface, float tiling = 1f)
             {
                 var s = For(surface);
                 if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", s.Smoothness);   // eingebaute Pipeline
                 if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", s.Smoothness);   // URP
                 if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", s.Metallic);
-                if (tiling > 1) m.mainTextureScale = new Vector2(tiling, tiling);
+                if (!Mathf.Approximately(tiling, 1f)) m.mainTextureScale = new Vector2(tiling, tiling);
+                bool scan = s.Scan && s.Normal.HasValue && SurfaceTextures.Scan(s.Normal.Value, "Shade") != null;
+                if ((s.Shade || scan) && s.Normal.HasValue) m.mainTexture = SurfaceTextures.Shade(s.Normal.Value);
+                if (scan && m.HasProperty("_SmoothnessTextureChannel"))
+                {
+                    // Glanz aus dem Alpha-Kanal desselben Bilds: Riefen und Poren sind matt, die Fläche dazwischen nicht.
+                    m.SetFloat("_SmoothnessTextureChannel", 1f);
+                    m.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
+                }
                 if (s.Normal.HasValue && m.HasProperty("_BumpMap"))
                 {
                     m.SetTexture("_BumpMap", SurfaceTextures.Get(s.Normal.Value));
@@ -164,11 +221,12 @@ namespace SFE.Game
                 // gekachelten Koordinaten – darum nur der Faktor, nicht noch einmal mal tiling.
                 if (s.Normal.HasValue && s.DetailTiling > 0f && m.HasProperty("_DetailNormalMap"))
                 {
-                    m.SetTexture("_DetailNormalMap", SurfaceTextures.Get(s.Normal.Value));
-                    m.SetFloat("_DetailNormalMapScale", s.NormalStrength);
+                    m.SetTexture("_DetailNormalMap", SurfaceTextures.Get(s.Detail ?? s.Normal.Value));
+                    m.SetFloat("_DetailNormalMapScale", s.Detail.HasValue ? s.DetailStrength : s.NormalStrength);
                     m.SetTextureScale("_DetailAlbedoMap", Vector2.one * s.DetailTiling);
                     m.EnableKeyword("_DETAIL_MULX2");
                 }
+                if (s.GlossMap) m.EnableKeyword("_METALLICSPECGLOSSMAP");
                 if (s.Emission > 0f && m.HasProperty("_EmissionColor"))
                 {
                     m.SetColor("_EmissionColor", m.color * s.Emission);
@@ -196,6 +254,8 @@ namespace SFE.Game
             public static readonly float FogAtFocus = 0.15f;
             /// <summary>Kürzester Abstand für die Dunst-Rechnung (Nahaufnahmen sollen nicht im Nebel versinken).</summary>
             public static readonly float FogMinDistance = 8f;
+            /// <summary>Draußen mindestens so gerechnet wie aus der Hub-Kamera (24 m): Sonst verschluckt der Dunst die Berge hinter dem Polar-Express.</summary>
+            public static readonly float FogMinDistanceOutdoor = 24f;
 
             /// <summary>Belichtung: Sonnenschnee (≈ 1,5 vor dem Tonemapping) soll Zeichnung behalten statt weiß auszufressen.</summary>
             public static readonly float PostExposure = -0.35f;
@@ -211,6 +271,158 @@ namespace SFE.Game
             public static readonly float Vignette = 0.2f;
             /// <summary>Umgebungsverdeckung (SSAO): dunkelt Fugen, Kontaktflächen und Ecken ab.</summary>
             public static readonly float AmbientOcclusion = 1.1f;
+            /// <summary>Farbstimmung draußen (ADR-32): negativ = die warmen Lichter wiegen schwerer als die kühlen Schatten.</summary>
+            public static readonly float GradeBalance = -10f;
+            /// <summary>
+            /// Lichtschein um Laternen im Freien: Durchmesser (m, bei Größe 1) und Deckkraft. Nur ein Hauch – ein kräftiger
+            /// gelber Fleck wirkte wie das alte Glühbirnen-Symbol (ADR-29).
+            /// </summary>
+            public static readonly float HazeSize = 1.1f, HazeOpacity = 0.22f;
+        }
+
+        /// <summary>
+        /// Wolkenschatten, die über die Landschaft ziehen (ADR-35). Von oben sieht man die Wolken selbst nicht, wohl aber ihre
+        /// Schatten. Technik: Lichtmaske der Sonne (URP „Light Cookie“), kein eigener Shader, kein zusätzlicher Zeichenaufruf.
+        /// </summary>
+        public static class Clouds
+        {
+            /// <summary>Kantenlänge des kachelnden Wolkenbilds (m) und Zug der Wolken quer zur Sonne (m/s).</summary>
+            public static readonly float TileMeters = 44f;
+            public static readonly Vector2 Drift = new Vector2(0.55f, 0.20f);
+            /// <summary>Ab hier (0…1) gilt der Himmel als bedeckt; Breite des weichen Rands.</summary>
+            public static readonly float Threshold = 0.52f, Softness = 0.16f;
+            /// <summary>So viel Sonne bleibt im Wolkenschatten – hell genug, dass Figuren und Schilder lesbar bleiben.</summary>
+            public static readonly float LightLeft = 0.62f;
+        }
+
+        /// <summary>Oberfläche (<see cref="UIKit"/>, ADR-36). Maße in Einheiten der Referenzauflösung 1920 × 1080.</summary>
+        public static class Ui
+        {
+            public const int ButtonRadius = 9, WindowRadius = 14, SmallRadius = 5;
+            /// <summary>Stärke des Rahmens um Knöpfe.</summary>
+            public const float Edge = 2f;
+            /// <summary>Höhe des farbigen Streifens über Fenstern.</summary>
+            public const float Stripe = 6f;
+            /// <summary>Größe der Symbole über der Schrift in Werkzeugleisten.</summary>
+            public const float ToolIcon = 40f;
+            /// <summary>Schatten unter Fenstern: Breite, Versatz nach unten, Stärke.</summary>
+            public const int ShadowSpread = 26;
+            public const float ShadowDrop = 7f, ShadowStrength = 0.38f;
+        }
+
+        /// <summary>Porträts in der Sprechblase (<see cref="Portraits"/>); Längen in Metern bei Figurengröße 1.</summary>
+        public static class Portrait
+        {
+            /// <summary>Drehung aus der Frontalen und Blick leicht von oben, in Grad.</summary>
+            public static readonly float Turn = -18f, Pitch = 6f, FieldOfView = 20f;
+            /// <summary>Höhe des Ausschnitts und Luft über dem Scheitel.</summary>
+            public static readonly float CropHeight = 0.50f, Headroom = 0.05f;
+        }
+
+        /// <summary>
+        /// Bewegung der Figuren (<see cref="PenguinMotion"/>, ADR-38). Längen als Anteil der Körperhöhe, Winkel in Grad, Zeiten in
+        /// Sekunden. Ruhig halten: Die Figuren sollen leben, aber nicht vom Spielbrett ablenken.
+        /// </summary>
+        public static class Motion
+        {
+            /// <summary>Schrittlänge, Fußhöhe und Auf und Ab des Rumpfs.</summary>
+            public static readonly float Stride = 0.15f, StepHeight = 0.07f, Bob = 0.022f;
+            /// <summary>Schrittpaare je Sekunde: schneller als das Höchste rutschen die Füße lieber etwas, als zu flimmern.</summary>
+            public static readonly float CadenceMin = 1.2f, CadenceMax = 2.4f;
+            /// <summary>Neigung zum Standbein, Drehen der Schultern, Vorlage beim Gehen.</summary>
+            public static readonly float Waddle = 7f, Sway = 6f, Lean = 4f;
+            /// <summary>Flügel beim Gehen: abgespreizt und Ausschlag dazu.</summary>
+            public static readonly float WingOut = 15f, WingSwing = 6f;
+            /// <summary>Ab diesem Tempo (Figurengrößen je Sekunde) volles Watscheln; ab diesem gilt es als Versetzen.</summary>
+            public static readonly float FullWalk = 0.5f, JumpSpeed = 12f;
+            public static readonly float TurnSpeed = 260f, Blend = 0.18f;
+
+            public static readonly float Breath = 0.014f, BreathRate = 1.7f, LookAround = 9f;
+            public static readonly float BlinkEvery = 3.5f, BlinkSeconds = 0.17f, ShakeEvery = 16f, ShakeSeconds = 0.7f;
+
+            /// <summary>Beim Sprechen: Nicken, Heben des Flügels nach vorn, Dauer nach Textlänge.</summary>
+            public static readonly float Nod = 2.2f, Gesture = 42f, SecondsPerLetter = 0.055f, TalkMin = 1f, TalkMax = 6f;
+
+            // ---------- Maschinen der Fischfabrik (FactoryMachine, RoboSealMotion, ADR-40) ----------
+            /// <summary>So lange läuft eine Maschine an und aus; Drehzahl des Sägeblatts (Grad/s), Band (m/s), Takt der Presse.</summary>
+            public static readonly float MachineRamp = 0.4f, BladeSpeed = 420f, BeltSpeed = 0.45f, PressSeconds = 1.5f;
+            /// <summary>Robo-Robbe: Dauer einer Runde, Nicken beim Anfahren und Bremsen, Ruckeln im Gedränge (m).</summary>
+            public static readonly float SealTrip = 3.6f, SealPitch = 5f, SealShake = 0.018f;
+        }
+
+        /// <summary>
+        /// Gefieder (<see cref="Plumage"/>): 0 = glatt, 1 = jede Feder deutlich abgesetzt. Spieltest 27.12.2026: 1 war zu stark,
+        /// die Federn sollen nur angedeutet sein.
+        /// </summary>
+        public static class Feathers
+        {
+            /// <summary>Helligkeitsunterschiede zwischen und in den Federn.</summary>
+            public static readonly float Contrast = 0.30f;
+            /// <summary>Wie plastisch die Federn im Licht wirken.</summary>
+            public static readonly float Relief = 0.35f;
+        }
+
+        /// <summary>Rauchfahne (<see cref="SmokeTrail"/>, ADR-35). Maße in Metern und Sekunden.</summary>
+        public static class Smoke
+        {
+            public static readonly int Count = 48;
+            public static readonly float Seconds = 2.6f, Rise = 0.55f, Spread = 0.16f, SizeStart = 0.16f, SizeEnd = 0.95f, Opacity = 0.75f;
+        }
+
+        /// <summary>Wölkchen beim Schmelzen, Bauen und Bremsen (<see cref="Puffs"/>, ADR-42). Maße in Metern und Sekunden, Größe: Anfang und Ende.</summary>
+        public static class Puff
+        {
+            /// <summary>So viele Ballen gibt es höchstens zugleich: 16 Iglus, die zusammen schmelzen, und etwas Luft.</summary>
+            public static readonly int Count = 280;
+            public static readonly float Brightness = 1.3f; // Schneewölkchen so hell wie Sonnenschnee (HDR), Dampf dunkler
+
+            /// <summary>Dampf über einem schmelzenden Iglu.</summary>
+            public static readonly float SteamEvery = 0.08f, SteamSeconds = 1.5f, SteamRise = 0.95f, SteamRing = 0.3f, SteamHeight = 0.3f, SteamOpacity = 0.95f;
+            public static readonly Vector2 SteamSize = new Vector2(0.45f, 1.35f);
+
+            /// <summary>Schnee beim Aufstellen: Ring um den Baustein, der rasch zum Stehen kommt.</summary>
+            public static readonly int SnowBalls = 16;
+            public static readonly float SnowSeconds = 0.6f, SnowRing = 0.4f, SnowOut = 1.6f, SnowUp = 0.7f, SnowDrag = 5f, SnowFall = 0.8f, SnowOpacity = 1f;
+            public static readonly Vector2 SnowSize = new Vector2(0.25f, 0.6f);
+
+            /// <summary>Bremsende Robo-Robbe.</summary>
+            public static readonly int BrakeBalls = 8;
+            public static readonly float BrakeOut = 1.1f;
+            public static readonly Vector2 BrakeSize = new Vector2(0.16f, 0.42f);
+        }
+
+        /// <summary>
+        /// Schnee leuchtet nach (ADR-32): Licht dringt in Schnee ein und tritt neben der beschienenen Stelle wieder aus. Die
+        /// Lichtgrenze läuft darum weich aus statt hart abzubrechen. Ohne eigenen Shader: Die Sonne steht fest, also wird der
+        /// Schein einmal in ein Leuchtbild des Geländes gerechnet (<see cref="ArcticLandscape"/>).
+        /// </summary>
+        public static class SnowGlow
+        {
+            /// <summary>Wie weit das Licht hinter die Lichtgrenze reicht (0 = gar nicht, 1 = bis zur Rückseite).</summary>
+            public static readonly float Wrap = 0.5f;
+            /// <summary>Leuchtkraft an der Lichtgrenze; deutlich unter Sonnenschnee (≈ 1,5), sonst verschwinden die Schatten.</summary>
+            public static readonly float Strength = 0.22f;
+        }
+
+        /// <summary>Schnee in der Luft (<see cref="SnowParticles"/>, ADR-32). Maße in Metern und Sekunden.</summary>
+        public static class SnowDrift
+        {
+            /// <summary>Hub: ein paar Flocken über dem Bildausschnitt, Wind aus Nordwest wie in den Leveldaten.</summary>
+            public static readonly int HubCount = 260;
+            public static readonly Vector3 HubBox = new Vector3(28f, 6f, 22f), HubWind = new Vector3(0.9f, -0.45f, -0.9f);
+            /// <summary>MG2 draußen: kräftiger Gegenwind von links.</summary>
+            public static readonly int TundraCount = 420;
+            public static readonly Vector3 TundraBox = new Vector3(30f, 4f, 9f), TundraWind = new Vector3(6f, -0.35f, 0f);
+
+            public static readonly float SizeMin = 0.03f, SizeMax = 0.075f, Sway = 0.12f, Opacity = 0.85f;
+            /// <summary>Belichtungszeit: So lange zieht eine Flocke ihren Strich – nur Schnelles verwischt, das Bild bleibt scharf.</summary>
+            public static readonly float Exposure = 0.03f;
+            public static readonly float Brightness = 1.4f;
+
+            /// <summary>Aufgewirbelter Schnee: alle so viele Meter so viele Wölkchen.</summary>
+            public static readonly float StepLength = 0.32f;
+            public static readonly int PuffsPerStep = 5, PuffCount = 60;
+            public static readonly float PuffSize = 0.09f, PuffSeconds = 0.55f, PuffGravity = 3.2f;
         }
 
         /// <summary>
@@ -306,6 +518,19 @@ namespace SFE.Game
             /// <summary>Blöcke je Meter Rücken.</summary>
             public static readonly float RidgeDensity = 3.2f;
 
+            // ---------- Eisfläche ----------
+            /// <summary>
+            /// Angewehter Schnee auf dem Eis: Länge und Breite der Schneefahnen (längs des Windes) und größte Deckung. Nie ganz
+            /// deckend – Iglus und Schneehaufen (Light Sand) müssen sich weiter vom Boden abheben (ADR-29).
+            /// </summary>
+            public static readonly float IceSnowLength = 9f, IceSnowWidth = 2.6f, IceSnowCover = 0.7f;
+            /// <summary>Risse im Eis: mittlere Größe der Platten und halbe Breite der Risse in Metern.</summary>
+            public static readonly float CrackSpacing = 6f, CrackWidth = 0.09f;
+            /// <summary>Kantenlänge des Farbbilds in Bildpunkten (über 2 × <see cref="IceRadius"/>, also ≈ 9 cm je Punkt).</summary>
+            public static readonly int IceTexels = 1024;
+            /// <summary>Glanz von Schnee im Verhältnis zu blankem Eis.</summary>
+            public static readonly float SnowGloss = 0.2f;
+
             // ---------- Detail ----------
             /// <summary>
             /// Segmente rundum und Startradius des Geländenetzes. Die Ringe wachsen nach außen mit (Zellen bleiben etwa
@@ -313,6 +538,10 @@ namespace SFE.Game
             /// </summary>
             public static readonly int Segments = 240;
             public static readonly float InnerRadius = 13.5f;
+            /// <summary>Halber Winkel des Geländes hinter dem Polar-Express (Kamera fest nach Norden, Bild ±26°).</summary>
+            public static readonly float TundraHalfAngle = 60f;
+            /// <summary>Berge dort niedriger als am Hub: Die Kamera steht tief und nah, sonst bliebe kein Himmel über ihnen.</summary>
+            public static readonly float TundraMountains = 0.28f;
             /// <summary>Schneekörnung (Detail-Normal-Map) je Netzzelle: 0,4 ergibt am Rand der begehbaren Fläche etwa 1 m je
             /// Wiederholung wie <see cref="Surfaces.Snow"/>; weiter draußen wächst sie mit den Zellen (im Dunst unsichtbar).</summary>
             public static readonly float GrainPerCell = 0.4f;
@@ -330,7 +559,7 @@ namespace SFE.Game
             /// <summary>Segmente rundum für Figurenkörper und alles, was eng an ihnen anliegt (Kleidung).</summary>
             public static readonly int FigureSegments = 48;
             /// <summary>Ringe von den Füßen bis zum Scheitel einer Figur.</summary>
-            public static readonly int FigureRings = 40;
+            public static readonly int FigureRings = 42;
             /// <summary>Segmente rundum für mittlere Teile der Figuren (Flossen, Brillenfassung).</summary>
             public static readonly int Segments = 32;
             /// <summary>Segmente rundum für Kleinteile kleiner als etwa eine Handbreit.</summary>
@@ -340,6 +569,12 @@ namespace SFE.Game
             public static readonly float FacetLength = 0.08f;
             /// <summary>Grenzen für Bauten: weich gerundet (realistisch, ADR-27) – unter 20 sähe man Kanten, über 128 keinen Unterschied.</summary>
             public static readonly int MinSegments = 20, MaxSegments = 128;
+
+            /// <summary>
+            /// Breite der Fase an jeder Kante eckiger Teile, in Metern (ADR-33). Etwa einen Zentimeter: aus der Nähe eine
+            /// abgegriffene Kante, aus der Spielkamera ein feiner Lichtrand. 0 = messerscharfe Würfel wie früher.
+            /// </summary>
+            public static readonly float Bevel = 0.012f;
 
             /// <summary>Segmente rundum für eine runde Form mit diesem Durchmesser (Vielfaches von 4, damit sie symmetrisch bleibt).</summary>
             public static int SegmentsFor(float diameter)
@@ -372,7 +607,7 @@ namespace SFE.Game
                     new Vector3(0.03f, 0.000f, 0.000f), new Vector3(0.06f, 0.150f, 0.010f), new Vector3(0.14f, 0.235f, 0.020f),
                     new Vector3(0.28f, 0.265f, 0.025f), new Vector3(0.42f, 0.255f, 0.020f), new Vector3(0.56f, 0.215f, 0.010f),
                     new Vector3(0.68f, 0.165f, 0.005f), new Vector3(0.76f, 0.142f, 0.010f), new Vector3(0.84f, 0.152f, 0.020f),
-                    new Vector3(0.92f, 0.132f, 0.015f), new Vector3(0.97f, 0.085f, 0.010f), new Vector3(1.00f, 0.000f, 0.005f),
+                    new Vector3(0.92f, 0.130f, 0.015f), new Vector3(0.965f, 0.095f, 0.010f), new Vector3(0.99f, 0.050f, 0.007f), new Vector3(1.00f, 0.000f, 0.005f),
                 },
             };
 
@@ -384,14 +619,14 @@ namespace SFE.Game
                     new Vector3(0.03f, 0.000f, 0.000f), new Vector3(0.07f, 0.170f, 0.000f), new Vector3(0.18f, 0.270f, 0.010f),
                     new Vector3(0.32f, 0.290f, 0.010f), new Vector3(0.46f, 0.265f, 0.010f), new Vector3(0.58f, 0.210f, 0.010f),
                     new Vector3(0.64f, 0.192f, 0.010f), new Vector3(0.74f, 0.215f, 0.020f), new Vector3(0.86f, 0.205f, 0.020f),
-                    new Vector3(0.95f, 0.140f, 0.010f), new Vector3(1.00f, 0.000f, 0.005f),
+                    new Vector3(0.94f, 0.150f, 0.012f), new Vector3(0.985f, 0.075f, 0.008f), new Vector3(1.00f, 0.000f, 0.005f),
                 },
                 BellyTop = 0.60f, BellyWidthLow = 70f, BellyWidthHigh = 50f,
                 HeadFrom = 0.62f,
                 FaceFrom = 0.68f, FaceTo = 0.93f, FaceWidth = 58f,
                 EyeHeight = 0.80f, EyeAngle = 30f, EyeSize = 0.075f, Sclera = false,
                 BeakHeight = 0.77f, BeakLength = 0.08f,
-                FlipperTop = 0.58f, FlipperLength = 0.30f, FlipperWidth = 0.13f,
+                FlipperTop = 0.58f, FlipperLength = 0.31f, FlipperWidth = 0.16f, FlipperSpread = 30f,
                 FootLength = 0.15f,
                 EarPatches = false,
             };
@@ -416,11 +651,11 @@ namespace SFE.Game
         /// <summary>Helle Gesichtsmaske; Breite 0 = keine.</summary>
         public float FaceFrom, FaceTo, FaceWidth;
 
-        public float EyeHeight = 0.875f, EyeAngle = 32f, EyeSize = 0.070f;
+        public float EyeHeight = 0.875f, EyeAngle = 33f, EyeSize = 0.074f;
         /// <summary>Augenweiß um die Pupille. Ohne wirkt das Auge kleiner und tierhafter.</summary>
         public bool Sclera = true;
-        public float BeakHeight = 0.845f, BeakLength = 0.13f, BeakWidth = 0.055f, BeakTilt = 12f;
-        public float FlipperTop = 0.66f, FlipperLength = 0.42f, FlipperWidth = 0.12f, FlipperThickness = 0.035f, FlipperSpread = 12f;
+        public float BeakHeight = 0.845f, BeakLength = 0.14f, BeakWidth = 0.064f, BeakTilt = 12f;
+        public float FlipperTop = 0.66f, FlipperLength = 0.47f, FlipperWidth = 0.18f, FlipperThickness = 0.034f, FlipperSpread = 25f;
         public float FootLength = 0.17f, FootSpread = 18f;
         /// <summary>Gelb-orange Flecken hinter den Augen wie beim Kaiserpinguin.</summary>
         public bool EarPatches = true;

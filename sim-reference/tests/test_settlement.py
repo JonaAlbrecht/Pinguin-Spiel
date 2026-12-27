@@ -46,9 +46,9 @@ def test_energy_balance(level, mats):
 
 def test_lantern_warms_neighbours_more_than_far_cells(level, mats):
     g = [list(r) for r in level.initial_tiles]
-    g[12][12] = "L"
+    g[9][9] = "L"
     t = s.solve(["".join(r) for r in g], level, mats)
-    assert t[12, 12] > t[12, 13] > t[12, 14] > t[12, 16] > level.air_temp
+    assert t[9, 9] > t[9, 10] > t[9, 11] > t[9, 13] > level.air_temp
 
 
 def test_wall_shields_downwind_only(level, mats):
@@ -83,11 +83,11 @@ def test_balance_closes_for_every_cell(level, mats):
 
 def test_balance_shows_lantern_feeding_its_neighbours(level, mats):
     g = [list(r) for r in level.initial_tiles]
-    g[12][12] = "L"
-    g[12][13] = "I"
+    g[9][9] = "L"
+    g[9][10] = "I"
     tiles = ["".join(r) for r in g]
     b = s.balance(tiles, level, mats, s.solve(tiles, level, mats))
-    lantern, igloo = 12 * 24 + 12, 12 * 24 + 13
+    lantern, igloo = 9 * level.width + 9, 9 * level.width + 10
     assert b.from_neighbours[lantern] == 0.0          # nichts ist wärmer als die Laterne
     assert b.from_neighbours[igloo] > b.source[igloo]  # das Iglu lebt vor allem von der Laterne
 
@@ -96,11 +96,11 @@ def test_balance_shows_lantern_feeding_its_neighbours(level, mats):
 def test_wall_shields_downwind_for_every_direction(level, mats, direction):
     """Der Windschatten liegt auf der Seite, wohin der Wind weht – in allen acht Richtungen."""
     g = [list(r) for r in level.initial_tiles]
-    g[12][12] = "W"
+    g[9][9] = "W"
     mask = s.shielded_mask(["".join(r) for r in g], mats, direction)
     dx, dy = s.WIND_DIRECTIONS[direction]
-    lee = (12 + int(2 * dx), 12 + int(2 * dy))
-    luv = (12 - int(2 * dx), 12 - int(2 * dy))
+    lee = (9 + int(2 * dx), 9 + int(2 * dy))
+    luv = (9 - int(2 * dx), 9 - int(2 * dy))
     assert mask[lee[1], lee[0]], f"{direction}: Lee {lee} nicht abgeschirmt"
     assert not mask[luv[1], luv[0]], f"{direction}: Luv {luv} abgeschirmt"
 
@@ -117,7 +117,7 @@ def test_melt_cascade_stops_at_the_pass_limit(level, mats):
 def test_over_budget_earns_no_star_even_when_cosy(level, mats):
     g = [list(r) for r in level.hint_tiles]
     g[0][0] = "L"
-    g[23][23] = "L"
+    g[-1][-1] = "L"
     r = s.run(["".join(r) for r in g], level, mats)
     assert r.igloos_comfortable >= level.igloo_target and r.igloos_melted == 0
     assert r.cost > level.budget

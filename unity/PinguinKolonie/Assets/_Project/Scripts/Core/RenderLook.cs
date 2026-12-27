@@ -6,6 +6,28 @@ using UnityEngine.Rendering.Universal;
 namespace SFE.Game
 {
     /// <summary>
+    /// Bildwirkungen aus ADR-32, einzeln schaltbar (<see cref="RenderLook.SetEffect"/>) – die Stilprobe zeigt damit Schritt
+    /// für Schritt, was jede beiträgt (<c>wirkung_*.png</c>).
+    /// </summary>
+    public enum LookEffect
+    {
+        /// <summary>Eisfläche mit angewehtem Schnee, Rissen und Rauheitskarte.</summary>
+        IceField,
+        /// <summary>Weiche Lichtgrenze auf Schnee (Licht wandert im Schnee).</summary>
+        SnowGlow,
+        /// <summary>Flocken und aufgewirbelter Schnee.</summary>
+        SnowDrift,
+        /// <summary>Lichtschein um Laternen.</summary>
+        LanternHaze,
+        /// <summary>Kühle Schatten, warme Lichter.</summary>
+        ColorGrade,
+        /// <summary>Wolkenschatten, die über die Landschaft ziehen.</summary>
+        CloudShadows,
+        /// <summary>Rauchfahne an Kalles Schlitten.</summary>
+        Smoke,
+    }
+
+    /// <summary>
     /// Realistischer Look (ADR-27, Wunsch von Jona 19.10.2026: „ultra realistisch“): Himmel, Licht aus dem Himmel,
     /// Spiegelungen, Dunst und Nachbearbeitung wie im Film (ACES-Tonemapping, Bloom, Farbkorrektur, Vignette).
     /// Umgebungsverdeckung (SSAO) und Kantenglättung stehen im Pipeline-Asset (Editor-Menü „Pinguin-Spiel →
@@ -14,16 +36,39 @@ namespace SFE.Game
     /// </summary>
     public static class RenderLook
     {
+        private static Light _sun;
         private static Material _sky;
         private static Volume _volume;
         private static Bloom _bloom;
+        private static SplitToning _grade;
         private static Cubemap _reflection;
         private static readonly List<Light> Lanterns = new List<Light>();
         private static readonly List<(Material Mat, ArtStyle.Surfaces.Spec Spec)> Flowing = new List<(Material, ArtStyle.Surfaces.Spec)>();
 
+        private static readonly List<Renderer> Hazes = new List<Renderer>();
+        private static readonly List<GameObject> Outdoors = new List<GameObject>();
+        private static readonly HashSet<LookEffect> Off = new HashSet<LookEffect>();
+
+        public static bool IsOn(LookEffect effect) => !Off.Contains(effect);
+
+        /// <summary>Eine Bildwirkung an- oder abschalten; wirkt ab dem nächsten Bild.</summary>
+        public static void SetEffect(LookEffect effect, bool on)
+        {
+            if (on) Off.Remove(effect);
+            else Off.Add(effect);
+            ArcticLandscape.ApplyEffects();
+        }
+
+        /// <summary>
+        /// Szene im Freien anmelden. Farbstimmung und Lichtschein wirken nur, solange eine davon zu sehen ist: Auf ZWILLIS
+        /// Bildschirm (Spielbretter) sind Farben Daten und dürfen nicht verschoben werden.
+        /// </summary>
+        public static void AddOutdoor(GameObject scene) => Outdoors.Add(scene);
+
         /// <summary>Für Spiel und Stilprobe: Kamera, Himmel, Dunst, Nachbearbeitung, Spiegelungen.</summary>
         public static void Apply(Camera cam, Light sun)
         {
+            _sun = sun;
             var sky = Sky;
             if (sky != null)
             {
@@ -85,9 +130,18 @@ namespace SFE.Game
         {
             if (cam == null) return;
             var focus = Focus(cam, out float distance);
-            RenderSettings.fogDensity = ArtStyle.Atmosphere.FogAtFocus / Mathf.Max(distance, ArtStyle.Atmosphere.FogMinDistance);
             UpdateLanternShadows(focus, Settings.HighQuality ? ArtStyle.Shading.LanternShadows : 0);
+            Outdoors.RemoveAll(o => o == null);
+            bool outdoor = Outdoors.Exists(o => o.activeInHierarchy);
+            RenderSettings.fogDensity = ArtStyle.Atmosphere.FogAtFocus
+                / Mathf.Max(distance, outdoor ? ArtStyle.Atmosphere.FogMinDistanceOutdoor : ArtStyle.Atmosphere.FogMinDistance);
+            if (_grade != null) _grade.active = outdoor && IsOn(LookEffect.ColorGrade);
+            UpdateHazes(cam, outdoor && IsOn(LookEffect.LanternHaze));
+            SnowParticles.TickAll(cam, focus);
+            SmokeTrail.TickAll(cam);
+            Puffs.TickAll(cam);
             float t = Time.time;
+            UpdateClouds(outdoor && IsOn(LookEffect.CloudShadows), t);
             for (int i = Flowing.Count - 1; i >= 0; i--)
             {
                 var (m, s) = Flowing[i];
@@ -99,11 +153,37 @@ namespace SFE.Game
             }
         }
 
+        /// <summary>Wolkenschatten nur draußen: Auf den Spielbrettern ist Helligkeit eine Angabe und darf nicht wandern.</summary>
+        private static void UpdateClouds(bool on, float t)
+        {
+            if (_sun == null) return;
+            var want = on ? SurfaceTextures.Clouds() : null;
+            if (_sun.cookie != want) _sun.cookie = want;
+            if (!on) return;
+            var data = _sun.GetUniversalAdditionalLightData();
+            data.lightCookieSize = Vector2.one * ArtStyle.Clouds.TileMeters;
+            var way = ArtStyle.Clouds.Drift * t;
+            data.lightCookieOffset = new Vector2(Mathf.Repeat(way.x, ArtStyle.Clouds.TileMeters), Mathf.Repeat(way.y, ArtStyle.Clouds.TileMeters));
+        }
+
         /// <summary>Material mit bewegter Oberfläche (Wasser) – Prims meldet es beim Anlegen.</summary>
         public static void AddFlowing(Material m, ArtStyle.Surfaces.Spec spec) => Flowing.Add((m, spec));
 
         /// <summary>Laternenlicht – Prims meldet es beim Bau; Schatten verteilt <see cref="Tick"/>.</summary>
         public static void AddLantern(Light l) => Lanterns.Add(l);
+
+        /// <summary>Lichtschein einer Laterne – Prims meldet ihn beim Bau; <see cref="Tick"/> dreht ihn zur Kamera.</summary>
+        public static void AddHaze(Renderer r) => Hazes.Add(r);
+
+        private static void UpdateHazes(Camera cam, bool on)
+        {
+            Hazes.RemoveAll(h => h == null);
+            foreach (var h in Hazes)
+            {
+                if (h.enabled != on) h.enabled = on;
+                if (on) h.transform.rotation = cam.transform.rotation;
+            }
+        }
 
         /// <summary>Bodenpunkt in Blickrichtung (y = 0) und Abstand der Kamera dorthin.</summary>
         private static Vector3 Focus(Camera cam, out float distance)
@@ -197,6 +277,12 @@ namespace SFE.Game
             color.postExposure.Override(ArtStyle.Atmosphere.PostExposure);
             color.contrast.Override(ArtStyle.Atmosphere.Contrast);
             color.saturation.Override(ArtStyle.Atmosphere.Saturation);
+            // Kühle Schatten, warme Lichter; an- und abgeschaltet in Tick (nur draußen)
+            _grade = p.Add<SplitToning>(true);
+            _grade.shadows.Override(Palette.GradeShadows);
+            _grade.highlights.Override(Palette.GradeHighlights);
+            _grade.balance.Override(ArtStyle.Atmosphere.GradeBalance);
+            _grade.active = false;
             var vignette = p.Add<Vignette>(true);
             vignette.intensity.Override(ArtStyle.Atmosphere.Vignette);
             vignette.smoothness.Override(0.45f);

@@ -84,7 +84,20 @@ namespace SFE.Game
         public static readonly Color Sea = Siemens.DarkBlue;
         public static readonly Color Ice = Tint(Siemens.SoftBlue, 0.20f);
         public static readonly Color IceShadow = Tint(Siemens.SoftBlue, 0.34f);
+        /// <summary>Blankes Eis und Risse darin (Eisfläche im Hub): dunkler als der angewehte Schnee, damit man beides unterscheidet.</summary>
+        public static readonly Color IcePolished = Tint(Siemens.SoftBlue, 0.24f);
+        public static readonly Color IceCrack = Tint(Siemens.Blue, 0.42f);
         public static readonly Color Snow = Siemens.LightSand;
+        public static readonly Color SnowFlake = Siemens.LightSand;
+        /// <summary>Dampf über schmelzenden Iglus: kühler als Schnee, damit er sich davor abhebt.</summary>
+        public static readonly Color Steam = Siemens.DeepBlue40;
+        /// <summary>Aufgewirbelter Schnee beim Bauen und Bremsen: heller als der Boden.</summary>
+        public static readonly Color SnowPuff = Siemens.DeepBlue10;
+        /// <summary>Licht, das im Schnee gewandert ist: bläulich, weil Eis Rot stärker schluckt.</summary>
+        public static readonly Color SnowScatter = Tint(Siemens.SoftBlue, 0.45f);
+        /// <summary>Farbstimmung draußen: kühle Schatten, warme Lichter. Mittelgrau heißt „unverändert“, darum nur wenig Farbe.</summary>
+        public static readonly Color GradeShadows = Color.Lerp(Color.gray, Siemens.Blue, 0.22f);
+        public static readonly Color GradeHighlights = Color.Lerp(Color.gray, Siemens.Orange, 0.14f);
         /// <summary>Fels an steilen Berghängen (ArcticLandscape): Dark Sand mit Deep Blue abgedunkelt – kühles Graubraun,
         /// das im Dunst nach hinten heller wird. Reines Deep Blue wirkte wie ein Loch in der Landschaft.</summary>
         public static readonly Color Rock = Shade(Siemens.DarkSand, 0.45f);
@@ -116,6 +129,14 @@ namespace SFE.Game
         /// <summary>Dach und Türrahmen des Labors: das Siemens-Haus in Petrol.</summary>
         public static readonly Color LabTrim = Siemens.Petrol;
         public static readonly Color Desk = Siemens.DarkSand;
+        // Laborraum um die Spielbretter (Backdrops): hell und kontrastarm, damit das Brett das Auffälligste bleibt
+        public static readonly Color LabTile = Siemens.DeepBlue20;
+        public static readonly Color LabJoint = Siemens.DeepBlue30;
+        public static readonly Color LabCurb = Siemens.DeepBlue40;
+        public static readonly Color LabDesk = Tint(Siemens.DarkSand, 0.35f);
+        public static readonly Color LabCabinet = Siemens.DeepBlue30;
+        public static readonly Color LabBinder = Tint(Siemens.Petrol, 0.45f);
+        public static readonly Color WindowGlass = Siemens.DeepBlue60;
         public static readonly Color DeskBase = Siemens.DeepBlue55;
         public static readonly Color Screen = Siemens.BoldBlue;
         /// <summary>ZWILLIS Bildschirm im Labor: dunkler Rahmen, leuchtende Kante, kühl getöntes „Rechen-Eis“ –
@@ -134,6 +155,11 @@ namespace SFE.Game
         public static readonly Color ChickDown = Siemens.DeepBlue40;
         public static readonly Color ChickBelly = Siemens.DeepBlue20;
         public static readonly Color Beak = Siemens.Orange;
+        public static readonly Color EyePupil = Siemens.DeepBlue;
+        public static readonly Color IrisAmber = Siemens.DarkOrange;
+        public static readonly Color IrisGold = Siemens.DarkYellow;
+        public static readonly Color IrisSea = Siemens.Blue;
+        public static readonly Color IrisPetrol = Siemens.Petrol;
         public static readonly Color Ring = Alpha(Siemens.LightSand, 0.5f);
 
         // Erkennungsfarben der Figuren – eine Signalfarbe je Figur, gut unterscheidbar
@@ -180,17 +206,57 @@ namespace SFE.Game
         public static readonly Color TitleSub = Siemens.BoldBlue;
         public static readonly Color TitleNote = Siemens.DeepBlue20;
 
-        public static readonly Color Button = Siemens.Petrol;
-        public static readonly Color ButtonAlt = Siemens.DeepBlue60;
-        /// <summary>Zurückhaltende Knöpfe (Rückgängig, Hilfe, Waagschalen).</summary>
-        public static readonly Color ButtonQuiet = Siemens.DeepBlue70;
-        /// <summary>Notizbuch und Beispiel-Siedlung: eigene Farbe, damit sie sich von den Spielknöpfen abheben.</summary>
-        public static readonly Color ButtonSide = Siemens.DarkGreen;
-        public static readonly Color ButtonOff = Siemens.DeepBlue40;
-        // Tönungen, mit denen Unity Knöpfe beim Zeigen/Drücken/Sperren multipliziert (keine eigenen Farben)
-        public static readonly Color ButtonHoverTint = Color.white;
-        public static readonly Color ButtonPressTint = Siemens.DeepBlue20;
-        public static readonly Color ButtonDisabledTint = Alpha(Siemens.DeepBlue40, 0.5f);
+        /// <summary>Weicher Schatten unter Fenstern.</summary>
+        public static readonly Color UiShadow = Siemens.DeepBlue;
+        public static readonly Color WindowStripe = Siemens.Petrol;
+
+        /// <summary>Farben eines Knopfs: Fläche, Rahmen, Schrift und Symbol, dazu die Fläche beim Zeigen und Drücken.</summary>
+        public readonly struct ButtonStyle
+        {
+            public readonly Color Fill, Edge, Ink, Hover, Press;
+
+            public ButtonStyle(Color fill, Color edge, Color ink, Color hover, Color press)
+            {
+                Fill = fill;
+                Edge = edge;
+                Ink = ink;
+                Hover = hover;
+                Press = press;
+            }
+        }
+
+        /// <summary>Knopffarben je Rolle (ADR-36): Nur der Hauptknopf ist gefüllt, damit man sieht, wo es weitergeht.</summary>
+        public static ButtonStyle ButtonColors(ButtonLook look)
+        {
+            switch (look)
+            {
+                case ButtonLook.Primary:
+                    return new ButtonStyle(Siemens.Petrol, Siemens.Petrol, Siemens.LightSand, Siemens.DarkGreen, Shade(Siemens.DarkGreen, 0.35f));
+                case ButtonLook.Side:
+                    return new ButtonStyle(Siemens.LightSand, Siemens.DarkGreen, Siemens.DarkGreen, Tint(Siemens.Petrol, 0.14f), Tint(Siemens.Petrol, 0.30f));
+                case ButtonLook.Tool:
+                    return new ButtonStyle(Siemens.DeepBlue85, Siemens.DeepBlue60, Siemens.LightSand, Siemens.DeepBlue70, Siemens.DeepBlue60);
+                case ButtonLook.Selected:
+                    return new ButtonStyle(Siemens.Petrol, Siemens.BoldBlue, Siemens.LightSand, Siemens.DarkGreen, Shade(Siemens.DarkGreen, 0.35f));
+                case ButtonLook.Option:
+                    return new ButtonStyle(Alpha(Siemens.LightSand, 0f), Color.clear, Siemens.DeepBlue, Siemens.DeepBlue10, Siemens.DeepBlue20);
+                case ButtonLook.Right:
+                    return new ButtonStyle(Good, Good, Siemens.DeepBlue, Good, Good);
+                case ButtonLook.Wrong:
+                    return ButtonBlocked;
+                default:
+                    return new ButtonStyle(Siemens.LightSand, Siemens.DeepBlue50, Siemens.DeepBlue, Siemens.DeepBlue10, Siemens.DeepBlue20);
+            }
+        }
+
+        /// <summary>Gesperrt: blass, aber lesbar.</summary>
+        public static readonly ButtonStyle ButtonBlocked =
+            new ButtonStyle(Siemens.DeepBlue10, Siemens.DeepBlue20, Siemens.DeepBlue60, Siemens.DeepBlue10, Siemens.DeepBlue10);
+
+        // Schalter und Schieberegler
+        public static readonly Color ControlOn = Siemens.Petrol;
+        public static readonly Color ControlOff = Siemens.DeepBlue50;
+        public static readonly Color ControlKnob = Siemens.LightSand;
 
         public static readonly Color Text = Siemens.DeepBlue;
         public static readonly Color TextLight = Siemens.LightSand;
@@ -201,8 +267,10 @@ namespace SFE.Game
         public static readonly Color TextTech = Siemens.DarkBlue;
         public static readonly Color TextTechLight = Siemens.BoldBlue;
         public static readonly Color TextWarm = Siemens.DarkOrange;
-        public static readonly Color PhaseDone = Alpha(Siemens.SoftGreen, 0.9f);
-        public static readonly Color PhaseTodo = Alpha(Siemens.LightSand, 0.45f);
+        public static readonly Color PhaseDone = Siemens.SoftGreen;
+        public static readonly Color PhaseTodo = Siemens.DeepBlue30;
+        /// <summary>Kreis und Linie der Schritte, die noch kommen.</summary>
+        public static readonly Color PhaseDot = Siemens.DeepBlue70;
         public static readonly Color StarOff = Siemens.DeepBlue20;
         public static readonly Color ScaleBeam = Siemens.DeepBlue20;
 

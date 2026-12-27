@@ -145,7 +145,7 @@ Die Assemblierung meldet optional jeden `Add`-Aufruf über einen Callback – so
 
 | Modul | Kern-API | Größe zur Laufzeit |
 |---|---|---|
-| `Thermal` | `SettlementPairLesson` (Zwei-Felder-Tafel, transient, implizites Euler), `SettlementModel(Level) → (CsrMatrix, b)` inkl. `MeltCascade` (Iglu → Wasser, neu lösen, max. 5 Durchläufe) | 24×24 = 576 Unbekannte (Erweiterung MG01: 32×32) |
+| `Thermal` | `SettlementPairLesson` (Zwei-Felder-Tafel, transient, implizites Euler), `SettlementModel(Level) → (CsrMatrix, b)` inkl. `MeltCascade` (Iglu → Wasser, neu lösen, max. 5 Durchläufe) | 18×18 = 324 Unbekannte (Erweiterung MG01: 32×32) |
 | `Flow` | `LbmD2Q9(nx, ny, tau)`, `SetObstacle(mask)`, `Step(n)`, `DragForce`, `Streamlines()`; optional `ScalarField` für MG2-B (Temperatur) | 160×64 fein / 80×32 grob |
 | `DiscreteEvent` | `Simulator` (Ereignis-Heap), Bausteine `Source, ScheduledSource (Zug), Buffer, Station, Conveyor, Agv, Loss (Möwen), Sink`, `Replications.Run(n, seed)` | ~10⁴ Ereignisse/Schicht |
 | `Optimization` | `HillClimber`, `GeneticAlgorithm`, `ParetoFront` – ebenfalls steppable | — |
@@ -275,13 +275,18 @@ Der Build schlägt fehl, wenn eine im Spiel referenzierte Karte kein vollständi
 | Transformationen | Vor Export *Apply All Transforms* (Rotation/Skalierung) |
 | Benennung | `SM_` statisch, `SK_` skinned, `M_` Material, `T_` Textur, `A_` Animation; LODs `_LOD0.._LOD2`; Kollision `_COL` |
 | Materialien | Pro Asset-Familie **1 Material + Palette-Atlas** (256×256 Farbfelder, UVs auf Farbfelder) → wenige Draw Calls, kleiner Download |
-| Polybudget | Spieler/NPC ≤ 6 k Tris, Gebäude ≤ 3 k, Props ≤ 500; sichtbar gesamt ≤ 300 k |
+| Polybudget | Spieler/NPC ≤ 14 k Tris (ADR-34), Gebäude ≤ 4 k, Props ≤ 1,5 k, Fahrzeuge ≤ 10 k (ADR-33); sichtbar gesamt ≤ 300 k |
 | Rig | Einfaches eigenes Pinguin-Rig (~20 Knochen), Unity-Animation-Type **Generic** (nicht Humanoid) |
 | Animationen | `idle, waddle, run, belly_slide, jump, talk, cheer, think, huddle, fall_over` als Actions; Export je Clip `SK_Penguin@waddle.fbx` oder alle Actions in einer Datei |
 | Geometry Nodes | Erlaubt für Variationen; beim Export realisieren (Modifier anwenden) |
 
 ### 6.2 FBX-Exporteinstellungen
-`Apply Scalings: FBX Units Scale` · `Forward: -Z` · `Up: Y` · `Apply Unit: ✔` · `Use Space Transform: ✔` · `Apply Transform: ✔` · `Object Types: Armature, Mesh, Empty` · `Add Leaf Bones: ✘` · `Bake Animation: ✔` · `Smoothing: Face`
+`Apply Scalings: FBX Units Scale` · `Forward: -Z` · `Up: Y` · `Apply Unit: ✔` · `Use Space Transform: ✔` · `Apply Transform: ✘` · `Object Types: Armature, Mesh, Empty` · `Add Leaf Bones: ✘` · `Bake Animation: ✔` · `Smoothing: Face`
+
+- **`Apply Transform` bleibt aus** (vorher ✔): Blender führt die Option als experimentell, bei verschachtelten Objekten und Rigs
+  kommen Teile verdreht an. Stattdessen Drehung und Skalierung im Export-Skript anwenden (Eltern zuerst) und in Unity
+  *Bake Axis Conversion* einschalten.
+- Modifier vor dem Export: *Bevel* (1–2 Segmente), dann *Weighted Normal*. Dieselbe Regel wie im Code (docs/07 Abschnitt 4).
 
 ### 6.3 Headless-Export (Full-Code)
 ```bash
@@ -298,8 +303,30 @@ blender -b blender/source/city_kit.blend \
 - `_LODn` → automatische `LODGroup`.
 - Prüft Namenskonvention und Polybudget, warnt in der Konsole.
 
+**Import-Einstellungen (Recherche 27.12.2026, Quellen in ADR-33; noch an keinem Modell in diesem Projekt erprobt):**
+
+| Was | Einstellung | Warum |
+|---|---|---|
+| Format | **FBX** | Unity liest FBX ohne Zusatz. glTF/GLB braucht das Paket glTFast – nur aufnehmen, wenn Quellen es erzwingen. |
+| Normalen | Import; Tangenten *Calculate Mikktspace* | Normal-Maps passen nur, wenn Backprogramm und Unity denselben Tangentenraum nutzen. *None* schaltet Normal-Maps ab. |
+| Read/Write | aus; an nur für Meshes, die `Prims.Merge` zusammenfasst | Spart die zweite Kopie im Speicher. |
+| Mesh-Kompression | *Low*, nach Sichtprüfung höher | kleinerer Download; zu stark verformt Silhouetten |
+| Farbbild | sRGB an | |
+| Normal-Map | Typ *Normal map* | |
+| Rauheit, Metall, Verdeckung | **sRGB aus** | Es sind Messwerte, keine Farben. URP erwartet Metall in R und *Glätte* (1 − Rauheit) in A, Verdeckung in G. |
+| Mipmaps | an, anisotrop 4–8 für Boden | sonst flimmert Schnee in der Ferne |
+| Größe | 1024 für Böden, 512 für Requisiten | Der Hub zeigt ≈ 84 Pixel je Meter; mehr sieht man nicht. |
+| Kompression WebGL | DXT/BC (Desktop) | ASTC nur für einen eigenen Mobil-Build; ein falsches Format wird im Browser entpackt und kostet Speicher. |
+
+**Rendern in WebGL:** WebGL 2 bleibt Ziel (WebGPU ist in Unity 6 noch experimentell). Keine Compute- und Geometry-Shader, also kein
+Shell-/Fin-Fell; Gefieder über Normal-Map. DBuffer-Decals fallen weg.
+
 ### 6.5 Fremd-Assets
 Wo möglich **CC0**-Quellen (z. B. Kenney, Quaternius, Poly Haven) als Basis, im eigenen Stil nachkoloriert. Jede Datei wird in `ASSET_LICENSES.md` mit Quelle, Lizenz und Datum erfasst. Schriften nur mit OFL-Lizenz.
+
+**Entschieden (Jona, 27.12.2026, ADR-34):** Gescannte CC0-Oberflächen für Schnee, Holz und Metall sind erlaubt und eingebaut
+(`Resources/Surfaces`). Sie liefern nur Struktur, Helligkeit und Glanz, die Farbe bleibt aus `Palette`. Neue Scans laufen durch
+`tools/prepare_surfaces.py`; die Import-Einstellungen setzt `SurfaceTextureImport`. Die Lizenzprüfung bei Siemens (M-03) steht noch aus.
 
 ---
 

@@ -42,11 +42,14 @@ namespace SFE.Game
         private const float TalkRange = 1.8f;
         /// <summary>So nah kommt Pip einer Figur höchstens – kein Durchlaufen.</summary>
         private const float NpcRadius = 0.75f;
+        /// <summary>So nah geht Pip nach einem Klick auf eine Figur heran.</summary>
+        private const float TalkStop = 1.25f;
         private TextMesh _talkPrompt;
 
         private GameRoot _root;
         private GameObject _pip;
-        private Vector3 _target;
+        /// <summary>Restlicher Weg zum angeklickten Ziel (<see cref="HubPath"/>); leer = Pip steht.</summary>
+        private readonly List<Vector3> _path = new List<Vector3>();
         private Npc _pendingNpc;
         private readonly Dictionary<string, Npc> _npcs = new Dictionary<string, Npc>();
         private GameObject _settlement;
@@ -106,7 +109,7 @@ namespace SFE.Game
 
             _pip = Prims.Penguin(t, "Pip", Prims.Look.Pip, 1.25f);
             _pip.transform.localPosition = PipStart;
-            _target = _pip.transform.position;
+            AddWeather(t).KickUpUnder(_pip.transform);
 
             _clickMarker = Prims.Make(PrimitiveType.Cylinder, t, Vector3.zero, new Vector3(0.5f, 0.01f, 0.5f), Palette.Selected, "ClickMarker").transform;
             _clickMarker.gameObject.SetActive(false);
@@ -114,6 +117,13 @@ namespace SFE.Game
             _talkPrompt = Prims.Label(t, ui.Ui("hubTalkPrompt"), Vector3.zero, 0.03f, Palette.Text);
             _talkPrompt.fontStyle = FontStyle.Bold;
             _talkPrompt.gameObject.SetActive(false);
+        }
+
+        /// <summary>Treibender Schnee und Farbstimmung im Hub (ADR-32) – für Spiel und Stilprobe gleich.</summary>
+        public static SnowParticles AddWeather(Transform hub)
+        {
+            RenderLook.AddOutdoor(hub.gameObject);
+            return SnowParticles.Create(hub, ArtStyle.SnowDrift.HubCount, ArtStyle.SnowDrift.HubBox, ArtStyle.SnowDrift.HubWind, true);
         }
 
         /// <summary>
@@ -135,8 +145,7 @@ namespace SFE.Game
                 float s = 0.6f + (float)rnd.NextDouble() * 1.2f;
                 var at = new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r);
                 if (Vector3.Distance(at, KallePlot) < 3.4f + s) continue; // Platz für Kalles Siedlung
-                Prims.SetSurface(Prims.Make(PrimitiveType.Sphere, t, new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r), new Vector3(s * 1.4f, s * 0.7f, s),
-                    Palette.Snow, "SnowPile"), ArtStyle.Surface.Snow);
+                Props.SnowMound(t, at, new Vector3(s * 1.6f, s * 0.7f, s * 1.2f), i).transform.localRotation = Quaternion.Euler(0, i * 47f, 0);
             }
 
             // Schild mit Siemens-Geschäft (docs/00 Abschnitt 4, Berührungspunkt 1)
@@ -144,8 +153,7 @@ namespace SFE.Game
             sign.SetParent(t, false);
             sign.localPosition = new Vector3(3.6f, 0, 6.5f);
             sign.localRotation = Quaternion.Euler(0, 200, 0);
-            Prims.Make(PrimitiveType.Cylinder, sign, new Vector3(0, 0.8f, 0), new Vector3(0.12f, 0.8f, 0.12f), Palette.Wood, "Post");
-            Prims.Make(PrimitiveType.Cube, sign, new Vector3(0, 1.75f, 0), new Vector3(2.8f, 1.1f, 0.08f), Palette.SignBoard, "Board");
+            Props.SignBoard(sign, 1.75f, 2.8f, 1.1f);
             var l1 = Prims.Label(sign, ui.Ui("signPlaza"), new Vector3(0, 2.0f, -0.06f), 0.05f, Palette.Text);
             l1.transform.localRotation = Quaternion.Euler(0, 180, 0);
             var l2 = Prims.Label(sign, ui.Ui("signBusiness"), new Vector3(0, 1.6f, -0.06f), 0.028f, Palette.SignAccent);
@@ -161,7 +169,9 @@ namespace SFE.Game
             site.SetParent(t, false);
             site.localPosition = new Vector3(-7f, 0, -2f);
             for (int i = 0; i < 4; i++)
-                Prims.Make(PrimitiveType.Cube, site, new Vector3(i % 2 * 0.9f, 0.35f + i / 2 * 0.7f, 0), Vector3.one * 0.7f, Palette.Crate, "Crate");
+                Props.Crate(site, new Vector3(i % 2 * 0.9f, 0.35f + i / 2 * 0.7f, 0), Vector3.one * 0.7f, Palette.Crate, 4)
+                    .transform.localRotation = Quaternion.Euler(0, i * 7f % 11f - 5f, 0); // von Hand gestapelt, nicht ausgerichtet
+            for (int i = 0; i < 2; i++) Props.SnowCap(site, new Vector3(i * 0.9f, 1.4f, 0), 0.66f, 0.66f, 0.09f);
             Prims.Lantern(site, 1f, false).transform.localPosition = new Vector3(1.8f, 0, 0.5f);
             Prims.Lantern(site, 1f, false).transform.localPosition = new Vector3(2.3f, 0, -0.2f);
 
@@ -179,18 +189,18 @@ namespace SFE.Game
             for (int side = -1; side <= 1; side += 2)
             {
                 // Das alte Stück am Bahnsteig liegt eben auf dem Eis, danach folgen die Schienen der Höhe in kurzen Stücken.
-                Prims.Make(PrimitiveType.Cube, track, new Vector3(side * 0.45f, 0.06f, 0), new Vector3(0.08f, 0.08f, 2f * start), Palette.LanternPole, "Rail");
+                Props.Rail(track, new Vector3(side * 0.45f, 0.06f, 0), 2f * start, Palette.LanternPole);
                 for (float s0 = start; s0 < end; s0 += ArtStyle.Landscape.TrackPiece)
                 {
                     float s1 = Mathf.Min(s0 + ArtStyle.Landscape.TrackPiece, end);
                     float h0 = ArcticLandscape.TrackHeight(s0), h1 = ArcticLandscape.TrackHeight(s1);
-                    var rail = Prims.Make(PrimitiveType.Cube, track, new Vector3(side * 0.45f, 0.5f * (h0 + h1) + 0.06f, 0.5f * (s0 + s1)),
-                        new Vector3(0.08f, 0.08f, Mathf.Sqrt((s1 - s0) * (s1 - s0) + (h1 - h0) * (h1 - h0)) + 0.02f), Palette.LanternPole, "Rail");
+                    var rail = Props.Rail(track, new Vector3(side * 0.45f, 0.5f * (h0 + h1) + 0.06f, 0.5f * (s0 + s1)),
+                        Mathf.Sqrt((s1 - s0) * (s1 - s0) + (h1 - h0) * (h1 - h0)) + 0.02f, Palette.LanternPole);
                     rail.transform.localRotation = Quaternion.Euler(-Mathf.Atan2(h1 - h0, s1 - s0) * Mathf.Rad2Deg, 0, 0);
                 }
             }
             for (float z = -4.2f; z < end; z += 0.75f)
-                Prims.Make(PrimitiveType.Cube, track, new Vector3(0, ArcticLandscape.TrackHeight(z) + 0.02f, z), new Vector3(1.3f, 0.04f, 0.22f), Palette.Wood, "Sleeper");
+                Props.Sleeper(track, new Vector3(0, ArcticLandscape.TrackHeight(z) + 0.005f, z), 1.3f, Palette.Wood);
             Prims.Merge(track); // zwei Objekte statt gut 300 Einzelteilen
 
             // Wegweiser zu Gleis und Küste (MG2, MG3)
@@ -198,8 +208,7 @@ namespace SFE.Game
             future.SetParent(t, false);
             future.localPosition = new Vector3(12f, 0, 3f);
             future.localRotation = Quaternion.Euler(0, 240, 0);
-            Prims.Make(PrimitiveType.Cylinder, future, new Vector3(0, 0.7f, 0), new Vector3(0.1f, 0.7f, 0.1f), Palette.Wood, "Post");
-            Prims.Make(PrimitiveType.Cube, future, new Vector3(0, 1.5f, 0), new Vector3(2.4f, 0.8f, 0.06f), Palette.SignBoard, "Board");
+            Props.SignBoard(future, 1.5f, 2.4f, 0.8f);
             var fl = Prims.Label(future, ui.Ui("signFuture"), new Vector3(0, 1.5f, -0.05f), 0.026f, Palette.Text);
             fl.transform.localRotation = Quaternion.Euler(0, 180, 0);
             return lab;
@@ -229,25 +238,48 @@ namespace SFE.Game
             float hx = b.Half.x, hz = b.Half.y, h = 1.8f, th = WallThickness;
 
             Prims.Make(PrimitiveType.Cube, lab, new Vector3(0, 0.01f, 0), new Vector3(hx * 2, 0.02f, hz * 2), Palette.LabFloor, "Floor");
-            Prims.Make(PrimitiveType.Cube, lab, new Vector3(0, h / 2, hz - th / 2), new Vector3(hx * 2, h, th), wall, "WallN");
-            Prims.Make(PrimitiveType.Cube, lab, new Vector3(hx - th / 2, h / 2, 0), new Vector3(th, h, hz * 2), wall, "WallE");
-            var south = Prims.Make(PrimitiveType.Cube, lab, new Vector3(0, h / 2, -hz + th / 2), new Vector3(hx * 2, h, th), wall, "WallS");
+            Props.PanelWall(lab, new Vector3(0, h / 2, hz - th / 2), new Vector3(hx * 2, h, th), wall, "WallN");
+            Props.PanelWall(lab, new Vector3(hx - th / 2, h / 2, 0), new Vector3(th, h, hz * 2), wall, "WallE");
+            var south = Props.PanelWall(lab, new Vector3(0, h / 2, -hz + th / 2), new Vector3(hx * 2, h, th), wall, "WallS");
             // Westwand in zwei Stücken – dazwischen die Tür zum Huddle-Platz
             float doorLow = b.DoorZ - b.DoorHalf, doorHigh = b.DoorZ + b.DoorHalf;
-            Prims.Make(PrimitiveType.Cube, lab, new Vector3(-hx + th / 2, h / 2, (doorHigh + hz) / 2), new Vector3(th, h, hz - doorHigh), wall, "WallW1");
-            Prims.Make(PrimitiveType.Cube, lab, new Vector3(-hx + th / 2, h / 2, (doorLow - hz) / 2), new Vector3(th, h, doorLow + hz), wall, "WallW2");
+            Props.PanelWall(lab, new Vector3(-hx + th / 2, h / 2, (doorHigh + hz) / 2), new Vector3(th, h, hz - doorHigh), wall, "WallW1");
+            Props.PanelWall(lab, new Vector3(-hx + th / 2, h / 2, (doorLow - hz) / 2), new Vector3(th, h, doorLow + hz), wall, "WallW2");
             Prims.Make(PrimitiveType.Cube, lab, new Vector3(-hx + th / 2, h - 0.15f, b.DoorZ), new Vector3(th, 0.3f, b.DoorHalf * 2), Palette.LabTrim, "DoorFrame");
             var roof = Prims.Make(PrimitiveType.Cube, lab, new Vector3(0, h + 0.12f, 0), new Vector3(hx * 2 + 0.3f, 0.25f, hz * 2 + 0.3f), Palette.LabTrim, "Roof");
 
+            // Fenster zur Kamera, Schnee und Abzugsrohr auf dem Dach – verschwinden mit Südwand und Dach (HideInside).
+            var outside = new List<GameObject> { roof, south };
+            for (int side = -1; side <= 1; side += 2)
+                outside.AddRange(Props.Window(lab, new Vector3(side * 0.75f, 1.05f, -hz), 0.8f, 0.6f, Palette.LabTrim));
+            outside.Add(Props.SnowCap(lab, new Vector3(0, h + 0.245f, 0), hx * 2 + 0.3f, hz * 2 + 0.3f, 0.13f));
+            outside.Add(Prims.Part("labPipe", p => p
+                .Rod(Vector3.zero, new Vector3(0, 0.62f, 0), 0.07f).Rod(new Vector3(0, 0.30f, 0), new Vector3(0, 0.34f, 0), 0.085f)
+                .Rod(new Vector3(0, 0.66f, 0), new Vector3(0, 0.72f, 0), 0.13f, 0.02f).Rod(new Vector3(0, 0.6f, 0), new Vector3(0, 0.68f, 0), 0.03f),
+                lab, new Vector3(1.1f, h + 0.2f, 0.7f), Palette.DeskBase, "Pipe", ArtStyle.Surface.Metal));
+
             // Einrichtung: Arbeitstisch mit Bildschirm (Wärmebild) an der Nordwand
-            Prims.Make(PrimitiveType.Cube, lab, new Vector3(0.3f, 0.4f, hz - 0.5f), new Vector3(1.6f, 0.08f, 0.6f), Palette.Desk, "Desk");
-            Prims.Make(PrimitiveType.Cube, lab, new Vector3(0.3f, 0.2f, hz - 0.5f), new Vector3(1.4f, 0.4f, 0.5f), Palette.DeskBase, "DeskBase");
+            Prims.Part("labDesk", p => Props.Planks(p, new Vector3(0, 0.4f, 0), new Vector3(1.6f, 0.06f, 0.6f), 3, 0.004f), lab, new Vector3(0.3f, 0, hz - 0.5f),
+                Palette.Desk, "Desk", ArtStyle.Surface.Wood);
+            Prims.Part("labDeskBase", p =>
+            {
+                p.Box(new Vector3(0.45f, 0.19f, 0), new Vector3(0.5f, 0.36f, 0.5f));                       // Schubladen
+                for (int i = 0; i < 3; i++)
+                {
+                    p.Box(new Vector3(0.45f, 0.07f + i * 0.115f, -0.252f), new Vector3(0.46f, 0.10f, 0.02f));
+                    p.Rod(new Vector3(0.38f, 0.07f + i * 0.115f, -0.272f), new Vector3(0.52f, 0.07f + i * 0.115f, -0.272f), 0.008f);
+                }
+                for (int side = -1; side <= 1; side += 2) p.Box(new Vector3(-0.72f, 0.185f, side * 0.24f), new Vector3(0.05f, 0.37f, 0.05f));
+                p.Box(new Vector3(0, 0.55f, 0.26f), new Vector3(1.08f, 0.04f, 0.10f));                     // Fuß und Rahmen des Bildschirms
+                p.Box(new Vector3(0, 0.85f, 0.315f), new Vector3(1.08f, 0.68f, 0.03f));
+            }, lab, new Vector3(0.3f, 0, hz - 0.5f), Palette.DeskBase, "DeskBase", ArtStyle.Surface.Painted);
             Prims.Make(PrimitiveType.Cube, lab, new Vector3(0.3f, 0.85f, hz - th - 0.05f), new Vector3(1.0f, 0.6f, 0.04f), Palette.Screen, "Screen");
             Prims.Make(PrimitiveType.Cube, lab, new Vector3(0.05f, 0.9f, hz - th - 0.08f), new Vector3(0.25f, 0.2f, 0.02f), HeatColors.Comfy, "HeatSpot");
             Prims.Make(PrimitiveType.Cube, lab, new Vector3(0.55f, 0.78f, hz - th - 0.08f), new Vector3(0.3f, 0.2f, 0.02f), HeatColors.Cold, "ColdSpot");
 
             var label = Prims.Label(lab, sign, new Vector3(0, h + 0.7f, 0), 0.04f, Palette.Text);
-            b.HideInside = new[] { roof.GetComponent<Renderer>(), south.GetComponent<Renderer>(), label.GetComponent<Renderer>() };
+            outside.Add(label.gameObject);
+            b.HideInside = outside.ConvertAll(o => o.GetComponent<Renderer>()).ToArray();
             return b;
         }
 
@@ -255,17 +287,19 @@ namespace SFE.Game
         /// Wände sind fest, die Tür ist offen. Ein Punkt ist gesperrt, wenn er im Wandband liegt (Wanddicke plus
         /// Pips Radius) und nicht in der Türöffnung. Achsenweise geprüft, damit Pip an Wänden entlanggleitet.
         /// </summary>
-        private bool Blocked(Vector3 p)
+        private bool Blocked(Vector3 p) => InWall(_lab, p, PipRadius);
+
+        /// <summary>Liegt der Punkt näher als <paramref name="room"/> an einer Wand? 0 = steckt er in ihr (Sicht).</summary>
+        public static bool InWall(Building b, Vector3 p, float room)
         {
-            var b = _lab;
             if (b == null) return false;
             float lx = p.x - b.Center.x, lz = p.z - b.Center.z;
-            float ox = b.Half.x + PipRadius, oz = b.Half.y + PipRadius;
-            float ix = b.Half.x - WallThickness - PipRadius, iz = b.Half.y - WallThickness - PipRadius;
+            float ox = b.Half.x + room, oz = b.Half.y + room;
+            float ix = b.Half.x - WallThickness - room, iz = b.Half.y - WallThickness - room;
             bool inOuter = Mathf.Abs(lx) < ox && Mathf.Abs(lz) < oz;
             bool inInner = Mathf.Abs(lx) < ix && Mathf.Abs(lz) < iz;
             if (!inOuter || inInner) return false;
-            bool inDoor = lx < -ix && Mathf.Abs(lz - b.DoorZ) < b.DoorHalf - PipRadius;
+            bool inDoor = lx < -ix && Mathf.Abs(lz - b.DoorZ) < b.DoorHalf - room;
             return !inDoor;
         }
 
@@ -312,7 +346,7 @@ namespace SFE.Game
         {
             gameObject.SetActive(true);
             _active = true;
-            _target = _pip.transform.position;
+            _path.Clear();
             _root.Rig.Follow(_pip.transform, 50f, 24f);
         }
 
@@ -366,8 +400,7 @@ namespace SFE.Game
             var next = MoveWithWalls(Pip.position, KeepOnFloe(KeepClearOfNpcs(Pip.position + dir * (WalkSpeed * Time.deltaTime))));
             Pip.position = next;
             Pip.rotation = Quaternion.Slerp(Pip.rotation, Quaternion.LookRotation(dir.normalized, Vector3.up), 10f * Time.deltaTime);
-            Pip.Find("Body").localRotation = Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 14f) * 8f);   // Watscheln
-            _target = next;
+            _path.Clear();
             _pendingNpc = null;
             _clickMarker.gameObject.SetActive(false);
         }
@@ -404,7 +437,7 @@ namespace SFE.Game
                     if (!n.Go.activeSelf) continue;
                     var c = n.Go.transform.position;
                     float d = Vector2.Distance(new Vector2(c.x, c.z), new Vector2(Pip.position.x, Pip.position.z));
-                    if (d < best) { best = d; nearest = n; }
+                    if (d < best && InSight(Pip.position, c)) { best = d; nearest = n; }
                 }
             }
             _talkPrompt.gameObject.SetActive(nearest != null);
@@ -413,7 +446,8 @@ namespace SFE.Game
             if (InputHelper.ConfirmPressed && !_root.Hud.JustClosed)
             {
                 _pendingNpc = null;
-                _target = Pip.position;
+                _path.Clear();
+                _clickMarker.gameObject.SetActive(false);
                 Talk(nearest);
             }
         }
@@ -422,7 +456,7 @@ namespace SFE.Game
         {
             var look = Pip.position - npc.Go.transform.position;
             look.y = 0;
-            if (look.sqrMagnitude > 0.01f) npc.Go.transform.rotation = Quaternion.LookRotation(look.normalized, Vector3.up);
+            if (look.sqrMagnitude > 0.01f) npc.Go.GetComponent<PenguinMotion>().TurnTo(Quaternion.LookRotation(look.normalized, Vector3.up));
             if (npc.OnInteract != null) npc.OnInteract();
             else if (npc.IdleNode != null) StartCoroutine(_root.Hud.Say(npc.IdleNode));
             else _root.Hud.Toast(_root.Data.Ui("hubNoTask", _root.Data.Speakers[npc.Id].Name), 2.5f);
@@ -440,39 +474,59 @@ namespace SFE.Game
                     var flat = n.Go.transform.position;
                     if (Vector2.Distance(new Vector2(flat.x, flat.z), new Vector2(p.x, p.z)) < 1.2f) _pendingNpc = n;
                 }
-                if (_pendingNpc != null)
-                {
-                    var npcPos = _pendingNpc.Go.transform.position;
-                    _target = npcPos + (Pip.position - npcPos).normalized * 1.2f;
-                }
-                else _target = p;
-                var flatT = new Vector2(_target.x, _target.z);
-                if (flatT.magnitude > FloeRadius - 1f) flatT = flatT.normalized * (FloeRadius - 1f);
-                _target = new Vector3(flatT.x, 0, flatT.y);
-                _clickMarker.position = _target + Vector3.up * 0.01f;
-                _clickMarker.gameObject.SetActive(_pendingNpc == null);
+                var npc = _pendingNpc;
+                var npcPos = npc != null ? npc.Go.transform.position : Vector3.zero;
+                _path.Clear();
+                _path.AddRange(npc != null
+                    ? HubPath.Find(Pip.position, npcPos, FloeRadius - 1f, TalkStop, Closed, at => InSight(at, npcPos), out bool reached)
+                    : HubPath.Find(Pip.position, KeepOnFloe(p), FloeRadius - 1f, 0f, Closed, null, out reached));
+                if (!reached) _pendingNpc = null; // nur hingehen, so weit es geht – kein Gespräch aus der Ferne
+                bool marked = npc == null && _path.Count > 0;
+                if (marked) _clickMarker.position = _path[_path.Count - 1] + Vector3.up * 0.01f;
+                _clickMarker.gameObject.SetActive(marked);
             }
         }
+
+        /// <summary>Gesperrt für die Wegsuche: Wände und Figuren.</summary>
+        private bool Closed(Vector3 p)
+        {
+            if (InWall(_lab, p, PipRadius + 0.03f)) return true; // etwas Luft, damit Pip nicht an der Wand schrammt
+            foreach (var n in _npcs.Values)
+            {
+                if (!n.Go.activeSelf) continue;
+                var c = n.Go.transform.position;
+                float dx = p.x - c.x, dz = p.z - c.z;
+                if (dx * dx + dz * dz < NpcRadius * NpcRadius) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Keine Wand dazwischen – sonst spräche Pip durch sie hindurch.</summary>
+        private bool InSight(Vector3 from, Vector3 to) => HubPath.Clear(from, to, p => InWall(_lab, p, 0f));
 
         private void WalkToTarget()
         {
             var pos = Pip.position;
-            var to = _target - pos;
-            to.y = 0;
-            if (to.magnitude > 0.05f)
+            var to = Vector3.zero;
+            while (_path.Count > 0)
+            {
+                to = _path[0] - pos;
+                to.y = 0;
+                // Zwischenpunkte genau anlaufen: Wer die Ecke abkürzt, bleibt an der Wand hängen.
+                if (to.magnitude > (_path.Count > 1 ? 0.002f : 0.05f)) break;
+                _path.RemoveAt(0);
+            }
+            if (_path.Count > 0)
             {
                 var step = to.normalized * Mathf.Min(WalkSpeed * Time.deltaTime, to.magnitude);
                 var next = MoveWithWalls(pos, pos + step);
-                // Steht eine Wand im Weg, bleibt Pip dort stehen statt ewig dagegen zu laufen.
-                if ((next - pos).sqrMagnitude < 1e-8f) _target = pos;
+                // Sollte doch etwas im Weg sein, bleibt Pip stehen – ohne Gespräch aus der Ferne.
+                if ((next - pos).sqrMagnitude < 1e-8f) { _path.Clear(); _pendingNpc = null; }
                 Pip.position = next;
                 Pip.rotation = Quaternion.Slerp(Pip.rotation, Quaternion.LookRotation(to.normalized, Vector3.up), 10f * Time.deltaTime);
-                var body = Pip.Find("Body");
-                body.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 14f) * 8f);   // Watscheln
             }
             else
             {
-                Pip.Find("Body").localRotation = Quaternion.identity;
                 _clickMarker.gameObject.SetActive(false);
                 if (_pendingNpc != null)
                 {
@@ -495,7 +549,6 @@ namespace SFE.Game
             _pendingNpc = null;
             _talkPrompt.gameObject.SetActive(false);
             _clickMarker.gameObject.SetActive(false);
-            Pip.Find("Body").localRotation = Quaternion.identity;
 
             var grid = SettlementGrid.FromRows(level.KalleTiles);
             KalleBounds(grid, out int minX, out int maxX, out int minY, out int maxY);
@@ -518,6 +571,7 @@ namespace SFE.Game
                     if (go == null) continue;
                     go.transform.localPosition = KalleSpot(grid, x, y);
                     built[y * grid.Width + x] = go;
+                    Puffs.In(transform).Snow(go.transform.position, KallePiece);
                     Sfx.Play(Sfx.Sound.Plop, 0.5f);
                     yield return new WaitForSeconds(0.12f);
                 }
@@ -530,9 +584,15 @@ namespace SFE.Game
             foreach (var pass in sim.MeltPasses)
             {
                 state.Puddles += pass.Length;
+                float steam = 0f;
                 for (float t = 0; t < 1.4f; t += Time.deltaTime)
                 {
                     float k = 1f - t / 1.4f;
+                    if (t >= steam)
+                    {
+                        steam += ArtStyle.Puff.SteamEvery;
+                        foreach (int i in pass) Puffs.In(transform).Steam(built[i].transform.position, KallePiece);
+                    }
                     foreach (int i in pass)
                         built[i].transform.localScale = new Vector3(1f + 0.25f * (1 - k), Mathf.Max(0.05f, k), 1f + 0.25f * (1 - k)) * KallePiece;
                     yield return null;
@@ -561,7 +621,7 @@ namespace SFE.Game
             yield return _root.Hud.Say("kalle_after");
 
             _root.Rig.Follow(_pip.transform, 50f, 24f);
-            _target = Pip.position;
+            _path.Clear();
             _active = true;
         }
 

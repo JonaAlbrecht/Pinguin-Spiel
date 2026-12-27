@@ -158,6 +158,9 @@ namespace SFE.Game
             _states = null;
         }
 
+        /// <summary>Schneewölkchen um einen gerade aufgestellten Baustein (nur wenn jemand baut, nicht beim Laden).</summary>
+        public void PuffAt(int cell) => Puffs.In(transform).Snow(CellCenter(cell));
+
         private GameObject CreatePiece(char c)
         {
             switch (c)
@@ -256,12 +259,16 @@ namespace SFE.Game
         {
             var targets = new List<Transform>();
             foreach (int i in cells) if (_objects.TryGetValue(i, out var go)) targets.Add(go.transform);
+            float steam = 0f;
             for (float t = 0; t < seconds; t += Time.deltaTime)
             {
                 float k = 1f - t / seconds;
+                bool puff = t >= steam;
+                if (puff) steam += ArtStyle.Puff.SteamEvery;
                 foreach (var tr in targets)
                 {
                     if (tr == null) continue;
+                    if (puff) Puffs.In(transform).Steam(tr.position);
                     tr.localScale = new Vector3(1f + 0.25f * (1 - k), Mathf.Max(0.05f, k), 1f + 0.25f * (1 - k));
                 }
                 yield return null;

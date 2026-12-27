@@ -12,6 +12,8 @@ namespace SFE.Game
         public static readonly Color Mg3HallFloor = Tint(Siemens.SoftSand, 0.55f);
         public static readonly Color Mg3HallFloorAlt = Tint(Siemens.DarkSand, 0.45f);
         public static readonly Color Mg3HallWall = Siemens.DeepBlue10;
+        /// <summary>Fahrspur-Linien auf dem Hallenboden.</summary>
+        public static readonly Color Mg3HallLane = Siemens.DarkYellow;
         public static readonly Color Mg3HallTrim = Siemens.Petrol;
         public static readonly Color Mg3Pier = Siemens.DarkSand;
         public static readonly Color Mg3Pillar = Siemens.DeepBlue30;
@@ -34,11 +36,13 @@ namespace SFE.Game
         public static readonly Color Mg3Sushi = Siemens.DarkOrange;
         public static readonly Color Mg3SushiLid = Siemens.LightSand;
 
-        // Robo-Robbe: graue Robbe mit leuchtenden Augen
+        // Robo-Robbe: graue, gefleckte Robbe mit Halsband und leuchtendem Brustlicht (RobotEye)
         public static readonly Color Mg3Robot = Siemens.DeepBlue40;
         public static readonly Color Mg3RobotBelly = Siemens.DeepBlue20;
         public static readonly Color Mg3RobotEye = Siemens.BoldBlue;
         public static readonly Color Mg3RobotWheel = Siemens.DeepBlue80;
+        public static readonly Color Mg3RobotSpot = Siemens.DeepBlue60;
+        public static readonly Color Mg3RobotCollar = Siemens.Petrol;
 
         // Kutter, Zug, Möwe
         public static readonly Color Mg3BoatHull = Siemens.DarkOrange;

@@ -77,7 +77,7 @@ namespace SFE.Game
             Prims.Make(PrimitiveType.Cube, arrow, new Vector3(-0.3f, 0, 0), new Vector3(1.2f, 0.1f, 0.22f), Palette.Mg2WindArrow, "Shaft");
             var head = Prims.Make(PrimitiveType.Cube, arrow, new Vector3(0.35f, 0, 0), new Vector3(0.5f, 0.1f, 0.5f), Palette.Mg2WindArrow, "Head");
             head.transform.localRotation = Quaternion.Euler(0, 45, 0);
-            Prims.Label(arrow, windLabel, new Vector3(0, 0.3f, -0.7f), 0.045f, Palette.Mg2WindArrow);
+            Prims.Label(arrow, windLabel, new Vector3(0, 0.3f, -0.7f), 0.045f, Palette.WindLabel);
         }
 
         private void BuildHandles()
