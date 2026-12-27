@@ -130,10 +130,11 @@ namespace SFE.Game
         {
             if (cam == null) return;
             var focus = Focus(cam, out float distance);
-            RenderSettings.fogDensity = ArtStyle.Atmosphere.FogAtFocus / Mathf.Max(distance, ArtStyle.Atmosphere.FogMinDistance);
             UpdateLanternShadows(focus, Settings.HighQuality ? ArtStyle.Shading.LanternShadows : 0);
             Outdoors.RemoveAll(o => o == null);
             bool outdoor = Outdoors.Exists(o => o.activeInHierarchy);
+            RenderSettings.fogDensity = ArtStyle.Atmosphere.FogAtFocus
+                / Mathf.Max(distance, outdoor ? ArtStyle.Atmosphere.FogMinDistanceOutdoor : ArtStyle.Atmosphere.FogMinDistance);
             if (_grade != null) _grade.active = outdoor && IsOn(LookEffect.ColorGrade);
             UpdateHazes(cam, outdoor && IsOn(LookEffect.LanternHaze));
             SnowParticles.TickAll(cam, focus);

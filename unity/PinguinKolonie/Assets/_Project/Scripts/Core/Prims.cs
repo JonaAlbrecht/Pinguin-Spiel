@@ -522,6 +522,9 @@ namespace SFE.Game
             Prims.Make(PrimitiveType.Cylinder, root.transform, new Vector3(0, -0.02f, 0), new Vector3(0.75f, 0.02f, 0.75f),
                 Palette.HologramProjector, "Projector");
             root.AddComponent<Hologram>();
+            var motion = root.GetComponent<PenguinMotion>();
+            motion.Speaker = "zwilli";
+            motion.Walks = false;
             return root;
         }
 
@@ -549,18 +552,16 @@ namespace SFE.Game
         public float Radius = 2.5f;
         private Vector3 _target;
         private float _wait;
-        private Transform _body;
 
         private void Start()
         {
             Home = transform.localPosition;
             _target = Home;
-            _body = transform.Find("Body");
         }
 
         private void Update()
         {
-            if (_wait > 0) { _wait -= Time.deltaTime; if (_body != null) _body.localRotation = Quaternion.identity; return; }
+            if (_wait > 0) { _wait -= Time.deltaTime; return; }
             var to = _target - transform.localPosition;
             to.y = 0;
             if (to.magnitude < 0.05f)
@@ -572,7 +573,6 @@ namespace SFE.Game
             }
             transform.localPosition += to.normalized * Mathf.Min(0.8f * Time.deltaTime, to.magnitude);
             transform.localRotation = Quaternion.Slerp(transform.localRotation, Quaternion.LookRotation(to.normalized, Vector3.up), 5f * Time.deltaTime);
-            if (_body != null) _body.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 12f) * 7f);
         }
     }
 

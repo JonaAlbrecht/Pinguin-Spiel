@@ -33,8 +33,9 @@ namespace SFE.Game
         private void Build()
         {
             var t = transform;
-            Prims.SetSurface(Prims.Make(PrimitiveType.Cylinder, t, new Vector3(0, -0.05f, 0), new Vector3(120, 0.1f, 120), Palette.Mg2Tundra, "Tundra"),
+            Prims.SetSurface(Prims.Make(PrimitiveType.Cylinder, t, new Vector3(0, -0.05f, 0), new Vector3(60, 0.1f, 60), Palette.Mg2Tundra, "Tundra"),
                 ArtStyle.Surface.Snow);
+            ArcticLandscape.BuildTundra(t); // Verwehungen und Berge hinter dem Gleis (ADR-39)
             // Gleis: zwei Schienen auf Schwellen
             var track = new GameObject("Track").transform;
             track.SetParent(t, false);
@@ -77,7 +78,7 @@ namespace SFE.Game
             Stand("Tilda", Prims.Look.Tilda, new Vector3(-1.5f, 0, -2.2f), 160f, "tilda");
             var kalle = Stand("Kalle", Prims.Look.Kalle, new Vector3(4.5f, 0, -2.4f), 200f, null);
             Stand("Pip", Prims.Look.Pip, new Vector3(0.5f, 0, -2.8f), 180f, null);
-            _root.Rig.LookAt(transform.position + new Vector3(1.2f, 0.8f, 0), 12f, 12f, 0f, snap: true);
+            _root.Rig.LookAt(transform.position + new Vector3(1.2f, 0.8f, 0), 8f, 12f, 0f, snap: true);
             yield return _root.Hud.FadeIn();
             yield return _root.Hud.Say("mg2_kalle_intro");
 
@@ -118,7 +119,7 @@ namespace SFE.Game
             Stand("Tilda", Prims.Look.Tilda, new Vector3(-2f, 0, -2.4f), 160f, "tilda");
             Stand("Kalle", Prims.Look.Kalle, new Vector3(6f, 0, 2.0f), 200f, null);
             Stand("Pip", Prims.Look.Pip, new Vector3(0f, 0, -2.8f), 180f, null);
-            _root.Rig.LookAt(transform.position + new Vector3(1f, 0.8f, 0), 12f, 13f, 0f, snap: true);
+            _root.Rig.LookAt(transform.position + new Vector3(1f, 0.8f, 0), 8f, 13f, 0f, snap: true);
             yield return _root.Hud.FadeIn();
             yield return _root.Hud.Say("mg2_train_departs");
             Sfx.Play(Sfx.Sound.Success, 0.5f);
@@ -126,8 +127,10 @@ namespace SFE.Game
             float v = 0f;
             for (float t = 0; t < 5f; t += Time.deltaTime)
             {
-                v = Mathf.Min(top, v + 2.5f * Time.deltaTime);
+                v = Mathf.Min(top, v + 3f * Mathf.SmoothStep(0f, 1f, t / 1.5f) * Time.deltaTime); // sanft anfahren
+                float sway = Mathf.Clamp01(v / 3f);                                              // der Wagenkasten wiegt sich mit der Fahrt
                 train.localPosition += Vector3.left * v * Time.deltaTime;
+                train.localRotation = Quaternion.Euler(0.5f * sway * Mathf.Sin(t * 5.1f), 0, 0.15f * sway * Mathf.Sin(t * 7.3f));
                 yield return null;
             }
             yield return _root.Hud.Say("mg2_train_gone");

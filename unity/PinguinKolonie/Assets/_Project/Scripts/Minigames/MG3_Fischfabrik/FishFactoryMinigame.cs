@@ -85,9 +85,9 @@ namespace SFE.Game
             if (PlayHall) yield return FishFactoryHall.Play(_root, transform.position + HallOffset);
 
             _board = FishFactoryBoard.Create(transform, transform.position, _level, false, Data.Ui("mg3BoardScreen"), _names);
-            // Das Team steht links neben dem Bildschirm, hinter dem Wasser, auf einem Stück Laborboden
+            // Das Team steht links neben dem Bildschirm, hinter dem Wasser, im Labor
             var side = new Vector3(-6.4f, 0, _level.Height / 2f);
-            Prims.Make(PrimitiveType.Cube, transform, side + new Vector3(0, -0.06f, -0.4f), new Vector3(2.2f, 0.12f, 10.5f), Palette.LabFloor, "TeamFloor");
+            Backdrops.Lab(transform, new Rect(-5f, -0.9f, _level.Width + 6.4f, _level.Height + 1.8f), 26f);
             FishFactoryHall.Figure(_root, transform, "frieda", Prims.Look.Frieda, transform.position + side + new Vector3(0, 0, 1.4f), 90);
             FishFactoryHall.Figure(_root, transform, "olaf", Prims.Look.Olaf, transform.position + side + new Vector3(0, 0, -0.6f), 90);
             FishFactoryHall.Figure(_root, transform, "kalle", Prims.Look.Kalle, transform.position + side + new Vector3(0, 0, -2.4f), 90);

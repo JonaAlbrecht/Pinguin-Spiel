@@ -12,6 +12,8 @@ namespace SFE.Game
         public static readonly Color Mg3HallFloor = Tint(Siemens.SoftSand, 0.55f);
         public static readonly Color Mg3HallFloorAlt = Tint(Siemens.DarkSand, 0.45f);
         public static readonly Color Mg3HallWall = Siemens.DeepBlue10;
+        /// <summary>Fahrspur-Linien auf dem Hallenboden.</summary>
+        public static readonly Color Mg3HallLane = Siemens.DarkYellow;
         public static readonly Color Mg3HallTrim = Siemens.Petrol;
         public static readonly Color Mg3Pier = Siemens.DarkSand;
         public static readonly Color Mg3Pillar = Siemens.DeepBlue30;

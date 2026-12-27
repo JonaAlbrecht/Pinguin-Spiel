@@ -310,3 +310,18 @@ behält das Bild. Die Karte hat eine Tabelle mit Pfeilen, Kundennutzen mit Haken
 Verworfen: gezeichnete Porträts als Bilddateien (liefen bei jeder Änderung der Figuren auseinander, Lizenz), laufende zweite Kamera
 für bewegte Porträts (Leistung in WebGL), Text Buchstabe für Buchstabe (bremst beim Lesen). **Nicht geprüft:** Bild in Unity,
 kurzer Ruckler beim ersten Satz einer Figur.
+
+**ADR-38 Figuren bewegen sich aus Rechenregeln statt Animationsdateien.** Anlass: Jona fragte nach Hintergründen und Animationen und wollte alles
+in einem Zug. `PenguinMotion` sitzt an jeder Figur: atmen, blinzeln, umsehen, watscheln mit Schritten, beim Sprechen Flügel und Schnabel. Laufen
+erkennt sie an ihrer Wurzel, Sprechen meldet das `Hud`. Lider und Schnabel wechseln zwischen fertigen Formen – kein Zeichenaufruf mehr.
+Verworfen: Skelett mit Clips aus Blender (docs/04 §6; die Figuren entstehen im Code, zwei Wahrheiten für jede Form). **Nicht geprüft:** Wirkung in Unity.
+
+**ADR-39 Räume statt leerem Himmel hinter den Spielbrettern.** ZWILLIS Bildschirme liegen jetzt im Boden des Labors, Kalles Fischfabrik ist eine
+Halle am Kai mit Tor für den Zug, hinter dem Polar-Express stehen verschneite Berge (Kamera dort 8° statt 12°, sonst kein Himmel; Dunst draußen wie
+im Hub). Flächen neben dem Brett sind hell und kontrastarm, alles wird je Material zusammengefasst. Der niedrige Südwall der Halle entfiel. Verworfen: Panoramabild als Hintergrund
+(falsche Perspektive bei schräger Kamera, Lizenz), das Labor des Hubs wiederverwenden (zu klein für das 24er-Brett). **Nicht geprüft:** Bild, Bildrate und Ladezeit in Unity.
+
+**ADR-40 Maschinen und Robo-Robben fahren an und bremsen.** Robben fahren Runden: Kiste hin, abgeben, wenden, leer zurück; begonnene Wege enden auch
+dann zu Hause, wenn die Simulation sie schon freigibt. Gedränge sieht man als Stocken und leichtes Ruckeln. Sägeblatt, Presse, Sortiertisch und Band laufen
+nur, während gearbeitet wird; Kutter und Zug fahren längs statt seitlich. Nur Anzeige: Simulation und Golden Files unverändert. Verworfen: Wege um
+Hindernisse herum (die Simulation kennt keine Wege, nur Zeiten). **Nicht geprüft:** Eindruck im Zeitraffer.

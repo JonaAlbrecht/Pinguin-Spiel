@@ -36,6 +36,9 @@ dass keine Farbe an der Palette vorbeigeht.
    | `laterne.png` | Laterne und Iglu nah von der Seite |
    | `laterne_brett.png` | dieselben Bausteine so wie auf dem Spielbrett in der Rechentafel (50°, 6,5 m, Feldabstand 1 m) – Laterne von oben erkennbar? |
    | `oberflaeche.png` | Titel, alle Knopfarten (`ButtonLook`), alle Symbole (`Icon`), Schalter, Schieberegler, Auswahl, Fenster, Sprechernamen, Ampeln, Wärmeskala, Siemens-Primärfarben – beschriftet mit den Namen in `Palette.cs` |
+   | `bewegung.png` | sechs Augenblicke eines Schritts, drei Sprechhaltungen, Blinzeln (ADR-38) – Füße am Boden, Lider dicht? |
+   | `betrieb.png` | Robo-Robben in sechs Abschnitten einer Fahrt, Maschinen und Band im Lauf (ADR-40) |
+   | `labor.png`, `halle.png`, `tundra.png` | die Hintergründe aus den Kameras des Spiels (ADR-39) – ist das Brett das Auffälligste, sieht man nirgends ins Leere? |
    | `portraets.png` | Gruppenbild des Titels und alle Porträts der Sprechblase – jedes Gesicht erkennbar, kein weißer Bauch ausgefressen? |
 
 ## 1. Farben (`Palette.cs`)
@@ -217,6 +220,18 @@ Alle Knöpfe, Fenster, Schalter, Regler, Ampeln und Sterne kommen aus `UIKit` (`
 - Porträts und Titelfoto macht `Portraits` aus den Figuren des Spiels (ADR-37), Ausschnitt in `ArtStyle.Portrait`. Neue Sprecher brauchen
   nur eine Figur in `Prims.Look` mit derselben Kennung wie in der Dialogdatei; ohne Figur bleibt das Porträt weg.
 - Fenster (`UIKit.Window`) sind hell mit Petrol-Streifen und Schatten, Tafeln (`UIKit.Board`) dunkel.
+
+### Bewegung (ADR-38, ADR-40)
+- Alles in `ArtStyle.Motion`. Figuren bewegt `PenguinMotion`: atmen, blinzeln, umsehen, watscheln, sprechen. Kein anderes Skript dreht den „Body“;
+  wer eine Figur bewegt, verschiebt nur ihre Wurzel – das Laufen erkennt sie selbst.
+- Ein Flügel, der etwas hält (Tablet, Buch), bleibt still. Porträts und Stilprobe zeigen die Ruhehaltung.
+- Maschinen und Robo-Robben (`FishFactoryMotion`) fahren weich an und bremsen, nichts springt. Sie zeigen die Simulation, sie ändern sie nie.
+- Wackeln, Blinken und Pulsieren bleiben Zeichen für ein Problem (Gedränge, Stau) – nie als Schmuck.
+
+### Hintergründe (ADR-39)
+- `Backdrops` baut Labor und Halle, `ArcticLandscape.BuildTundra` die Berge hinter dem Polar-Express.
+- Hell und kontrastarm neben dem Brett; nichts Hohes südlich davon (die Kamera schaut von dort). Kräftige Farben gehören dem Brett.
+- Jeder Raum reicht über den Bildrand hinaus und wird mit `Prims.Merge` zu wenigen Objekten.
 
 ## 5. Proportionen (`ArtStyle.Proportion`)
 

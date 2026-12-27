@@ -87,6 +87,7 @@ namespace SFE.Game
         {
             Hud.SetPhaseTitles(Data.Mg1Content.Arr("phases"));
             _board = SettlementBoard.Create(transform, transform.position, _level, Data.Ui("signWind"), Data.Ui("boardScreen"));
+            Backdrops.Lab(transform, new Rect(-0.9f, -0.9f, _level.Width + 1.8f, _level.Height + 1.8f), 36f);
             var side = new Vector3(-2.2f, 0, _level.Height / 2f);
             Stand(Prims.Penguin(transform, "Frieda", Prims.Look.Frieda, 1.3f), side + new Vector3(0, 0, 1.2f));
             Stand(Prims.Penguin(transform, "Kalle", Prims.Look.Kalle, 1.3f), side + new Vector3(0, 0, -1.2f));

@@ -74,13 +74,14 @@ namespace SFE.Game
             _cursor.SetActive(false);
 
             // Wasser im Westen mit Kutter, Gleis im Osten mit dem Polar-Express
-            Prims.Make(PrimitiveType.Cube, transform, new Vector3(-2.5f, -0.08f, _h / 2f), new Vector3(5f, 0.1f, _h + (_real ? 6f : 1.6f)),
-                Palette.Sea, "Water");
+            // „In echt“ reicht das Hafenbecken bis über den Bildrand; Oberkante −0,03 wie am Bildschirm
+            Prims.Make(PrimitiveType.Cube, transform, _real ? new Vector3(-30f, -0.08f, _h / 2f + 5f) : new Vector3(-2.5f, -0.08f, _h / 2f),
+                _real ? new Vector3(59.9f, 0.1f, 90f) : new Vector3(5f, 0.1f, _h + 1.6f), Palette.Sea, "Water");
             _boat = FishFactoryPieces.Boat(transform);
-            _boat.transform.localPosition = new Vector3(-1.2f, 0f, _h / 2f);
-            Prims.Make(PrimitiveType.Cube, transform, new Vector3(_w + 0.8f, 0.01f, _h / 2f), new Vector3(0.9f, 0.02f, _h + 1f), Palette.Mg3Rail, "Track");
+            if (!_real) Prims.Make(PrimitiveType.Cube, transform, new Vector3(_w + 0.8f, 0.01f, _h / 2f), new Vector3(0.9f, 0.02f, _h + 1f), Palette.Mg3Rail, "Track");
             _train = FishFactoryPieces.TrainSet(transform);
-            _train.transform.localPosition = new Vector3(_w + 0.8f, 0f, _h + 6f);
+            MoveBoat();
+            MoveTrain();
             for (int s = 0; s < _stacks.Length; s++) _stacks[s] = new List<GameObject>();
         }
 
@@ -88,14 +89,7 @@ namespace SFE.Game
         {
             if (_real)
             {
-                // Hallenboden aus Platten, Rückwand mit Schild, niedrige Seitenwände – keine Gitterlinien, kein Leuchten
-                for (int y = 0; y < _h; y++)
-                    for (int x = 0; x < _w; x++)
-                        Prims.Make(PrimitiveType.Cube, transform, new Vector3(x + 0.5f, -0.05f, _h - 1 - y + 0.5f), new Vector3(1f, 0.1f, 1f),
-                            (x + y) % 2 == 0 ? Palette.Mg3HallFloor : Palette.Mg3HallFloorAlt, "Floor");
-                Props.PanelWall(transform, new Vector3(_w / 2f, 1.4f, _h + 0.15f), new Vector3(_w + 2.6f, 2.8f, 0.3f), Palette.Mg3HallWall, "WallN", 0.8f);
-                Prims.Make(PrimitiveType.Cube, transform, new Vector3(_w / 2f, 2.75f, _h + 0.1f), new Vector3(_w + 2.6f, 0.3f, 0.4f), Palette.Mg3HallTrim, "Trim");
-                Props.PanelWall(transform, new Vector3(_w / 2f, 0.25f, -0.25f), new Vector3(_w, 0.5f, 0.2f), Palette.Mg3HallWall, "WallS", 0.8f);
+                Backdrops.Hall(transform, _w, _h); // Halle am Kai (ADR-39) – keine Gitterlinien, kein Leuchten
                 if (!string.IsNullOrEmpty(_screenLabel))
                 {
                     var sign = Prims.Label(transform, _screenLabel, new Vector3(_w / 2f, 2.1f, _h - 0.1f), 0.09f, Palette.Text);
@@ -275,10 +269,22 @@ namespace SFE.Game
             {
                 kv.Value.transform.position = CellCenter(kv.Key);
                 kv.Value.transform.localScale = Vector3.one;
+                kv.Value.GetComponent<RoboSealMotion>()?.Park();
                 var lamp = kv.Value.transform.Find("Lamp");
                 if (lamp != null) Prims.SetColor(lamp.gameObject, Palette.Mg3LampIdle);
             }
+            RunMachines(false);
             ComputeAnchors();
+        }
+
+        /// <summary>Alle Maschinen anhalten; Förderbänder laufen, solange gerechnet wird.</summary>
+        private void RunMachines(bool belts)
+        {
+            foreach (var kv in _pieces)
+            {
+                var m = kv.Value.GetComponent<FactoryMachine>();
+                if (m != null) m.Busy = belts && _shown[kv.Key] == FactoryLayout.Belt;
+            }
         }
 
         private void ComputeAnchors()
@@ -317,6 +323,7 @@ namespace SFE.Game
             SetStack(3, sim.Ready, _stackAnchor[3], 8, sushi: true);
 
             _jamming.Clear();
+            RunMachines(true);
             for (int s = 0; s < sim.StageCount && s < 3; s++)
             {
                 var cells = _stageCells[s];
@@ -325,6 +332,8 @@ namespace SFE.Game
                     if (!_pieces.TryGetValue(cells[m], out var piece)) continue;
                     var lamp = piece.transform.Find("Lamp");
                     var state = sim.State(s, m);
+                    var machine = piece.GetComponent<FactoryMachine>();
+                    if (machine != null) machine.Busy = state == MachineState.Busy;
                     if (lamp != null)
                     {
                         bool blinkOff = state == MachineState.Down && Mathf.Repeat(Time.time * 3f, 1f) > 0.5f;
@@ -345,8 +354,9 @@ namespace SFE.Game
                 for (; _traceSeen < sim.Trace.Count; _traceSeen++)
                 {
                     var e = sim.Trace[_traceSeen];
-                    if (e.Kind == EventKind.Kutter) _boatT = 0f;
-                    else if (e.Kind == EventKind.Train) _trainT = 0f;
+                    // Wer noch unterwegs ist, fährt zu Ende – im schnellen Zeitraffer spränge er sonst mitten in der Fahrt zurück
+                    if (e.Kind == EventKind.Kutter && _boatT < 0f) _boatT = 0f;
+                    else if (e.Kind == EventKind.Train && _trainT < 0f) _trainT = 0f;
                 }
             }
             while (_stolenSeen < sim.Stolen)
@@ -365,6 +375,7 @@ namespace SFE.Game
             if (cells.Count == 0 || !_pieces.TryGetValue(cells[0], out var piece)) return;
             var lamp = piece.transform.Find("Lamp");
             if (lamp != null) Prims.SetColor(lamp.gameObject, busy ? Palette.Mg3LampBusy : Palette.Mg3LampIdle);
+            piece.GetComponent<FactoryMachine>().Busy = busy;
         }
 
         private void SetStack(int k, int count, Vector3 anchor, int perColumn, bool sushi = false)
@@ -451,41 +462,15 @@ namespace SFE.Game
                 foreach (int c in _layout.Cells(_highlight))
                     if (_pieces.TryGetValue(c, out var p)) p.transform.localScale = Vector3.one * pulse;
 
-            // Robo-Robben: die beschäftigten pendeln zwischen ihrem Platz und der Fabrikmitte; im Gedränge zittern sie
+            // Robo-Robben: Runden zwischen ihrem Platz und der Fabrikmitte
             for (int i = 0; i < _robotCells.Count; i++)
             {
                 if (!_pieces.TryGetValue(_robotCells[i], out var robot)) continue;
                 var home = CellCenter(_robotCells[i]);
-                if (i < _robotsBusy)
-                {
-                    float phase = Mathf.PingPong(Time.time * 0.8f + i * 0.37f, 1f);
-                    var target = Vector3.Lerp(home, Center, 0.55f);
-                    var pos = Vector3.Lerp(home, target, phase);
-                    if (_crowded) pos += new Vector3(Mathf.Sin(Time.time * 37f + i) * 0.06f, 0, Mathf.Cos(Time.time * 29f + i) * 0.06f);
-                    robot.transform.position = pos;
-                    var dir = target - home;
-                    if (dir.sqrMagnitude > 0.01f) robot.transform.rotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
-                }
-                else robot.transform.position = home;
+                robot.GetComponent<RoboSealMotion>().Drive(home, Vector3.Lerp(home, Center, 0.55f), i < _robotsBusy, _crowded, i);
             }
-
-            // Kutter legt an: von draußen heran, kurz liegen, wieder weg
-            if (_boatT >= 0f)
-            {
-                _boatT += Time.deltaTime;
-                float k = _boatT < 0.4f ? 1f - _boatT / 0.4f : _boatT < 1.2f ? 0f : (_boatT - 1.2f) / 0.6f;
-                _boat.transform.localPosition = new Vector3(-1.2f - 3f * Mathf.Clamp01(k), 0.04f * Mathf.Sin(Time.time * 3f), _h / 2f);
-                if (_boatT > 1.8f) { _boatT = -1f; _boat.transform.localPosition = new Vector3(-1.2f, 0, _h / 2f); }
-            }
-            // Polar-Express fährt durch und hält an der Verladung
-            if (_trainT >= 0f)
-            {
-                _trainT += Time.deltaTime;
-                float z = _trainT < 0.6f ? Mathf.Lerp(_h + 6f, _h / 2f - 0.75f, _trainT / 0.6f)
-                    : _trainT < 1.4f ? _h / 2f - 0.75f : Mathf.Lerp(_h / 2f - 0.75f, -7f, (_trainT - 1.4f) / 0.6f);
-                _train.transform.localPosition = new Vector3(_w + 0.8f, 0, z);
-                if (_trainT > 2f) { _trainT = -1f; _train.transform.localPosition = new Vector3(_w + 0.8f, 0, _h + 6f); }
-            }
+            MoveBoat();
+            MoveTrain();
             // Möwen fliegen mit ihrem Fisch davon
             for (int i = _gulls.Count - 1; i >= 0; i--)
             {
@@ -506,6 +491,47 @@ namespace SFE.Game
         }
 
         /// <summary>
+        /// Kutter: kommt längs des Stegs von Süden, legt an und fährt nach Norden wieder ab. Auf ZWILLIS Bildschirm endet das
+        /// Wasser am Rand – dort taucht er auf und ab.
+        /// </summary>
+        private void MoveBoat()
+        {
+            float z = _h / 2f, away = 0f;
+            if (_boatT >= 0f)
+            {
+                _boatT += Time.deltaTime;
+                if (_boatT < 0.9f) away = -(1f - EaseOut(_boatT / 0.9f));
+                else if (_boatT > 1.6f) away = EaseIn((_boatT - 1.6f) / 1.1f);
+                if (_boatT > 2.7f) { _boatT = -1f; away = 0f; }
+            }
+            var t = _boat.transform;
+            t.localPosition = new Vector3(-1.2f, 0.02f * Mathf.Sin(Time.time * 1.7f), z + away * (_real ? 16f : _h / 2f - 0.6f));
+            // Dünung; beim Anfahren hebt sich der Bug
+            t.localRotation = Quaternion.Euler(-3f * Mathf.Abs(away) * (1f - Mathf.Abs(away)) + 0.8f * Mathf.Sin(Time.time * 1.3f), 0, 2f * Mathf.Sin(Time.time * 1.1f));
+            t.localScale = Vector3.one * (_real ? 1f : Mathf.Clamp01((1f - Mathf.Abs(away)) * 5f));
+        }
+
+        /// <summary>Polar-Express: bremst zur Verladung herein, hält, beschleunigt wieder hinaus.</summary>
+        private void MoveTrain()
+        {
+            float stop = _h / 2f - 0.75f, from = _real ? _h + 17f : _h - 0.6f, to = _real ? -20f : -1f, z = from;
+            float shown = _real ? 1f : 0f;
+            if (_trainT >= 0f)
+            {
+                _trainT += Time.deltaTime;
+                float k = _trainT < 0.9f ? EaseOut(_trainT / 0.9f) : _trainT < 1.7f ? 1f : 1f + EaseIn((_trainT - 1.7f) / 0.9f);
+                z = k <= 1f ? Mathf.Lerp(from, stop, k) : Mathf.Lerp(stop, to, k - 1f);
+                if (!_real) shown = Mathf.Clamp01(Mathf.Min(k, 2f - k) * 4f);
+                if (_trainT > 2.6f) { _trainT = -1f; z = from; if (!_real) shown = 0f; }
+            }
+            _train.transform.localPosition = new Vector3(_w + 0.8f, 0, z);
+            _train.transform.localScale = Vector3.one * shown;
+        }
+
+        private static float EaseOut(float u) => 1f - (1f - u) * (1f - u);
+        private static float EaseIn(float u) => u * u;
+
+        /// <summary>
         /// Eine Schicht im Zeitraffer: In <paramref name="seconds"/> Sekunden läuft die Simulation bis
         /// <paramref name="end"/>. Die Uhr läuft gleichmäßig – der Computer springt dabei von Ereignis zu Ereignis.
         /// </summary>
@@ -524,6 +550,10 @@ namespace SFE.Game
             }
             ShowSim(sim);
             onFrame?.Invoke(sim);
+            // Feierabend: Maschinen laufen aus, Robben fahren heim. In der Halle geht es weiter – dort entsteht gleich Kalles Foto.
+            if (_real) yield break;
+            RunMachines(false);
+            _robotsBusy = 0;
         }
 
         /// <summary>Foto der aktuellen Ansicht ohne Oberfläche (das HUD liegt als Overlay darüber und kommt nicht mit).</summary>

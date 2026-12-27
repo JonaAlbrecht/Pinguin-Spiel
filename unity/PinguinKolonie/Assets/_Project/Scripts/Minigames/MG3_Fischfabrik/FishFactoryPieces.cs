@@ -12,6 +12,15 @@ namespace SFE.Game
     {
         public static GameObject Create(char symbol, Transform parent)
         {
+            var go = Build(symbol, parent);
+            if (go == null) return null;
+            if (symbol == FactoryLayout.Robot) go.AddComponent<RoboSealMotion>();
+            else if (symbol == 'S' || symbol == 'F' || symbol == 'P' || symbol == FactoryLayout.Belt) FactoryMachine.Add(go.transform);
+            return go;
+        }
+
+        private static GameObject Build(char symbol, Transform parent)
+        {
             switch (symbol)
             {
                 case 'S': return Sorter(parent);
@@ -115,14 +124,14 @@ namespace SFE.Game
             Housing(r, "filleter", new Vector3(0.78f, 0.6f, 0.7f));
             Prims.Part("filleterBlade", p =>
             {
-                p.Rod(new Vector3(-0.008f, 0.66f, 0), new Vector3(0.008f, 0.66f, 0), 0.23f);
+                p.Rod(new Vector3(-0.008f, 0, 0), new Vector3(0.008f, 0, 0), 0.23f);
                 const int teeth = 20;
                 for (int i = 0; i < teeth; i++)
                 {
                     var turn = Quaternion.Euler(i * 360f / teeth, 0, 0);
-                    p.Box(new Vector3(0, 0.66f, 0) + turn * Vector3.up * 0.225f, new Vector3(0.012f, 0.045f, 0.045f), turn * Quaternion.Euler(35f, 0, 0), 0.002f);
+                    p.Box(turn * Vector3.up * 0.225f, new Vector3(0.012f, 0.045f, 0.045f), turn * Quaternion.Euler(35f, 0, 0), 0.002f);
                 }
-            }, r, Vector3.zero, Palette.Mg3Blade, "Blade", Metal);
+            }, r, new Vector3(0, 0.66f, 0), Palette.Mg3Blade, "Blade", Metal); // Drehpunkt in der Nabe
             Prims.Part("filleterTop", p =>
             {
                 for (int side = -1; side <= 1; side += 2)
@@ -136,6 +145,11 @@ namespace SFE.Game
             Lamp(r, 0.85f);
             return r.gameObject;
         }
+
+        /// <summary>Platz der fertigen Kiste auf dem Rollenauslauf und der Kiste auf dem Rücken einer Robo-Robbe.</summary>
+        internal static readonly Vector3 PackedBox = new Vector3(-0.2f, 0.69f, -0.25f), SealTray = new Vector3(0, 0.535f, -0.09f);
+        /// <summary>Abstand der Rippen auf dem Förderband (teilt ein Feld glatt: Das Muster läuft über die Felder durch).</summary>
+        internal const float BeltPitch = 0.2f;
 
         /// <summary>Verpackungsmaschine: Blechgehäuse mit gewölbter Petrol-Haube, Rollenauslauf und fertiger Sushi-Kiste.</summary>
         public static GameObject Packer(Transform parent)
@@ -151,7 +165,7 @@ namespace SFE.Game
                 for (int i = 0; i < 4; i++) p.Rod(new Vector3(-0.36f, 0.592f, -0.33f + i * 0.055f), new Vector3(0f, 0.592f, -0.33f + i * 0.055f), 0.022f);
             }, r, Vector3.zero, Palette.Mg3BeltRoller, "Rollers", Metal);
             var box = SushiBox(r);
-            box.transform.localPosition = new Vector3(-0.2f, 0.69f, -0.25f);
+            box.transform.localPosition = PackedBox;
             Lamp(r, 0.85f);
             return r.gameObject;
         }
@@ -206,8 +220,11 @@ namespace SFE.Game
                     for (int i = 0; i < s[e].Length; i++) s[e][i].z = e == 0 ? -0.24f : 0.24f;
                 }
                 p.Loft(s);
-                for (int i = 0; i < 6; i++) p.Box(new Vector3(-0.41f + i * 0.164f, 0.221f, 0), new Vector3(0.018f, 0.008f, 0.46f), Quaternion.identity, 0.002f);
             }, r, Vector3.zero, Palette.Mg3Belt, "Band");
+            Prims.Part("beltRibs", p =>
+            {
+                for (int i = 0; i < 5; i++) p.Box(new Vector3(-0.48f + i * BeltPitch, 0.221f, 0), new Vector3(0.018f, 0.008f, 0.46f), Quaternion.identity, 0.002f);
+            }, r, Vector3.zero, Palette.Mg3Belt, "Ribs");
             Prims.Part("beltFrame", p =>
             {
                 for (int side = -1; side <= 1; side += 2)

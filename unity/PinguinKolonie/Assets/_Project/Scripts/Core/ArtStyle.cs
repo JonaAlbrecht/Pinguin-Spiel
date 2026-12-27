@@ -254,6 +254,8 @@ namespace SFE.Game
             public static readonly float FogAtFocus = 0.15f;
             /// <summary>Kürzester Abstand für die Dunst-Rechnung (Nahaufnahmen sollen nicht im Nebel versinken).</summary>
             public static readonly float FogMinDistance = 8f;
+            /// <summary>Draußen mindestens so gerechnet wie aus der Hub-Kamera (24 m): Sonst verschluckt der Dunst die Berge hinter dem Polar-Express.</summary>
+            public static readonly float FogMinDistanceOutdoor = 24f;
 
             /// <summary>Belichtung: Sonnenschnee (≈ 1,5 vor dem Tonemapping) soll Zeichnung behalten statt weiß auszufressen.</summary>
             public static readonly float PostExposure = -0.35f;
@@ -315,6 +317,37 @@ namespace SFE.Game
             public static readonly float Turn = -18f, Pitch = 6f, FieldOfView = 20f;
             /// <summary>Höhe des Ausschnitts und Luft über dem Scheitel.</summary>
             public static readonly float CropHeight = 0.50f, Headroom = 0.05f;
+        }
+
+        /// <summary>
+        /// Bewegung der Figuren (<see cref="PenguinMotion"/>, ADR-38). Längen als Anteil der Körperhöhe, Winkel in Grad, Zeiten in
+        /// Sekunden. Ruhig halten: Die Figuren sollen leben, aber nicht vom Spielbrett ablenken.
+        /// </summary>
+        public static class Motion
+        {
+            /// <summary>Schrittlänge, Fußhöhe und Auf und Ab des Rumpfs.</summary>
+            public static readonly float Stride = 0.15f, StepHeight = 0.07f, Bob = 0.022f;
+            /// <summary>Schrittpaare je Sekunde: schneller als das Höchste rutschen die Füße lieber etwas, als zu flimmern.</summary>
+            public static readonly float CadenceMin = 1.2f, CadenceMax = 2.4f;
+            /// <summary>Neigung zum Standbein, Drehen der Schultern, Vorlage beim Gehen.</summary>
+            public static readonly float Waddle = 7f, Sway = 6f, Lean = 4f;
+            /// <summary>Flügel beim Gehen: abgespreizt und Ausschlag dazu.</summary>
+            public static readonly float WingOut = 15f, WingSwing = 6f;
+            /// <summary>Ab diesem Tempo (Figurengrößen je Sekunde) volles Watscheln; ab diesem gilt es als Versetzen.</summary>
+            public static readonly float FullWalk = 0.5f, JumpSpeed = 12f;
+            public static readonly float TurnSpeed = 260f, Blend = 0.18f;
+
+            public static readonly float Breath = 0.014f, BreathRate = 1.7f, LookAround = 9f;
+            public static readonly float BlinkEvery = 3.5f, BlinkSeconds = 0.17f, ShakeEvery = 16f, ShakeSeconds = 0.7f;
+
+            /// <summary>Beim Sprechen: Nicken, Heben des Flügels nach vorn, Dauer nach Textlänge.</summary>
+            public static readonly float Nod = 2.2f, Gesture = 42f, SecondsPerLetter = 0.055f, TalkMin = 1f, TalkMax = 6f;
+
+            // ---------- Maschinen der Fischfabrik (FactoryMachine, RoboSealMotion, ADR-40) ----------
+            /// <summary>So lange läuft eine Maschine an und aus; Drehzahl des Sägeblatts (Grad/s), Band (m/s), Takt der Presse.</summary>
+            public static readonly float MachineRamp = 0.4f, BladeSpeed = 420f, BeltSpeed = 0.45f, PressSeconds = 1.5f;
+            /// <summary>Robo-Robbe: Dauer einer Runde, Nicken beim Anfahren und Bremsen, Ruckeln im Gedränge (m).</summary>
+            public static readonly float SealTrip = 3.6f, SealPitch = 5f, SealShake = 0.018f;
         }
 
         /// <summary>
@@ -483,6 +516,10 @@ namespace SFE.Game
             /// </summary>
             public static readonly int Segments = 240;
             public static readonly float InnerRadius = 13.5f;
+            /// <summary>Halber Winkel des Geländes hinter dem Polar-Express (Kamera fest nach Norden, Bild ±26°).</summary>
+            public static readonly float TundraHalfAngle = 60f;
+            /// <summary>Berge dort niedriger als am Hub: Die Kamera steht tief und nah, sonst bliebe kein Himmel über ihnen.</summary>
+            public static readonly float TundraMountains = 0.28f;
             /// <summary>Schneekörnung (Detail-Normal-Map) je Netzzelle: 0,4 ergibt am Rand der begehbaren Fläche etwa 1 m je
             /// Wiederholung wie <see cref="Surfaces.Snow"/>; weiter draußen wächst sie mit den Zellen (im Dunst unsichtbar).</summary>
             public static readonly float GrainPerCell = 0.4f;

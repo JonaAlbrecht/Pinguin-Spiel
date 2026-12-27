@@ -125,6 +125,13 @@ namespace SFE.Game
         /// <summary>Dach und Türrahmen des Labors: das Siemens-Haus in Petrol.</summary>
         public static readonly Color LabTrim = Siemens.Petrol;
         public static readonly Color Desk = Siemens.DarkSand;
+        // Laborraum um die Spielbretter (Backdrops): hell und kontrastarm, damit das Brett das Auffälligste bleibt
+        public static readonly Color LabTile = Siemens.DeepBlue20;
+        public static readonly Color LabJoint = Siemens.DeepBlue30;
+        public static readonly Color LabCurb = Siemens.DeepBlue40;
+        public static readonly Color LabDesk = Tint(Siemens.DarkSand, 0.35f);
+        public static readonly Color LabCabinet = Siemens.DeepBlue30;
+        public static readonly Color LabBinder = Tint(Siemens.Petrol, 0.45f);
         public static readonly Color WindowGlass = Siemens.DeepBlue60;
         public static readonly Color DeskBase = Siemens.DeepBlue55;
         public static readonly Color Screen = Siemens.BoldBlue;

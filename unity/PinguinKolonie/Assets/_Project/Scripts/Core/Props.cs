@@ -35,6 +35,22 @@ namespace SFE.Game
             return go;
         }
 
+        /// <summary>Eisscholle im Wasser: kantiger Umriss, flache Oberseite, Wasserlinie bei <paramref name="at"/>. Vier Formen.</summary>
+        public static GameObject IceFloe(Transform parent, Vector3 at, float size, int seed)
+        {
+            seed = ((seed % 4) + 4) % 4;
+            var go = Prims.Part("floe" + seed, p => p.Grid(9 + seed, 4, (u, v) =>
+            {
+                float a = 2f * Mathf.PI * u, cx = Mathf.Cos(a), cz = Mathf.Sin(a);
+                float reach = 0.5f * (0.7f + 0.6f * Mathf.PerlinNoise(1.7f * cx + 9f + seed * 5f, 1.7f * cz + 9f));
+                float r = v < 0.3f ? 1f : v < 0.6f ? 0.93f : (1f - v) / 0.4f * 0.93f;
+                return new Vector3(cx * r * reach * 1.3f, v < 0.3f ? -0.05f : 0.10f, cz * r * reach);
+            }, Vector3.up, 30f), parent, at, Palette.Snow, "IceFloe", ArtStyle.Surface.Snow);
+            go.transform.localScale = new Vector3(size, Mathf.Min(1.4f, size), size);
+            go.transform.localRotation = Quaternion.Euler(0, seed * 77f + size * 90f, 0);
+            return go;
+        }
+
         /// <summary>
         /// Schneehaube auf einer waagerechten Fläche (Dach, Schild, Kiste): rund über die Kante gewölbt, ungleich hoch.
         /// <paramref name="at"/> ist die Mitte der Fläche.

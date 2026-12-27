@@ -151,6 +151,7 @@ namespace SFE.Game
                 var line = lines[i];
                 ShowSpeaker(line.Speaker);
                 _line.text = line.Text;
+                PenguinMotion.Speak(line.Speaker, line.Text);
                 _lineCount.text = lines.Count > 1 ? _data.Ui("dialogCount", i + 1, lines.Count) : "";
                 if (line.Speaker == "zwilli") Sfx.Speak(ZwilliGlitch);
                 else Sfx.Play(Sfx.Sound.Click, 0.4f);
@@ -162,6 +163,7 @@ namespace SFE.Game
                     yield return null;
                 }
             }
+            PenguinMotion.Hush();
             _dialogBox.gameObject.SetActive(false);
             _fade.transform.SetAsLastSibling();
             _closedFrame = Time.frameCount;

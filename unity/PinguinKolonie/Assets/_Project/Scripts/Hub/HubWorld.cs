@@ -396,7 +396,6 @@ namespace SFE.Game
             var next = MoveWithWalls(Pip.position, KeepOnFloe(KeepClearOfNpcs(Pip.position + dir * (WalkSpeed * Time.deltaTime))));
             Pip.position = next;
             Pip.rotation = Quaternion.Slerp(Pip.rotation, Quaternion.LookRotation(dir.normalized, Vector3.up), 10f * Time.deltaTime);
-            Pip.Find("Body").localRotation = Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 14f) * 8f);   // Watscheln
             _target = next;
             _pendingNpc = null;
             _clickMarker.gameObject.SetActive(false);
@@ -452,7 +451,7 @@ namespace SFE.Game
         {
             var look = Pip.position - npc.Go.transform.position;
             look.y = 0;
-            if (look.sqrMagnitude > 0.01f) npc.Go.transform.rotation = Quaternion.LookRotation(look.normalized, Vector3.up);
+            if (look.sqrMagnitude > 0.01f) npc.Go.GetComponent<PenguinMotion>().TurnTo(Quaternion.LookRotation(look.normalized, Vector3.up));
             if (npc.OnInteract != null) npc.OnInteract();
             else if (npc.IdleNode != null) StartCoroutine(_root.Hud.Say(npc.IdleNode));
             else _root.Hud.Toast(_root.Data.Ui("hubNoTask", _root.Data.Speakers[npc.Id].Name), 2.5f);
@@ -497,12 +496,9 @@ namespace SFE.Game
                 if ((next - pos).sqrMagnitude < 1e-8f) _target = pos;
                 Pip.position = next;
                 Pip.rotation = Quaternion.Slerp(Pip.rotation, Quaternion.LookRotation(to.normalized, Vector3.up), 10f * Time.deltaTime);
-                var body = Pip.Find("Body");
-                body.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 14f) * 8f);   // Watscheln
             }
             else
             {
-                Pip.Find("Body").localRotation = Quaternion.identity;
                 _clickMarker.gameObject.SetActive(false);
                 if (_pendingNpc != null)
                 {
@@ -525,7 +521,6 @@ namespace SFE.Game
             _pendingNpc = null;
             _talkPrompt.gameObject.SetActive(false);
             _clickMarker.gameObject.SetActive(false);
-            Pip.Find("Body").localRotation = Quaternion.identity;
 
             var grid = SettlementGrid.FromRows(level.KalleTiles);
             KalleBounds(grid, out int minX, out int maxX, out int minY, out int maxY);

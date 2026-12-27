@@ -117,9 +117,7 @@ namespace SFE.Game
         private void BuildLab()
         {
             var t = transform;
-            // Labortisch unter dem Bildschirm
-            Prims.Make(PrimitiveType.Cube, t, new Vector3(_board.Width / 2f, -0.8f, _board.Depth / 2f),
-                new Vector3(_board.Width + 4f, 0.6f, _board.Depth + 4f), Palette.Desk, "Desk");
+            Backdrops.Lab(t, new Rect(-0.7f, -0.7f, _board.Width + 1.4f, _board.Depth + 1.4f), 26f);
             void Stand(GameObject p, float x, string speaker)
             {
                 p.transform.localPosition = new Vector3(x, 0, -2.0f);

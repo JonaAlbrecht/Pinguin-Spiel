@@ -38,6 +38,20 @@ namespace SFE.Game
             return root;
         }
 
+        /// <summary>
+        /// Dieselbe Landschaft für die Tundra des Polar-Express (ADR-39): nur der Sektor im Norden, in den die Kamera schaut, und
+        /// ohne Pass und Bahndamm – dort liegt ein eigenes Gleis quer. Verwehungen und Berge steigen aus der ebenen Schneefläche.
+        /// </summary>
+        public static Transform BuildTundra(Transform parent)
+        {
+            var root = new GameObject("Mountains").transform;
+            root.SetParent(parent, false);
+            var terrain = LandGrid(true).Material;
+            Part(root, "LandNear", LandMesh(true, true), true, terrain);
+            Part(root, "LandFar", LandMesh(false, true), false, terrain);
+            return root;
+        }
+
         /// <summary>Richtung eines Punkts in Grad: 0 = Norden (+Z), 90 = Osten (+X) – wie der Gierwinkel der Kamera.</summary>
         public static float Azimuth(float x, float z) => Mathf.Atan2(x, z) * Mathf.Rad2Deg;
 
@@ -84,7 +98,7 @@ namespace SFE.Game
         }
 
         /// <summary>Höhe des Geländes (ohne das Eis) an diesem Punkt.</summary>
-        public static float Height(float x, float z)
+        public static float Height(float x, float z, bool pass = true)
         {
             float r = Mathf.Sqrt(x * x + z * z), az = Azimuth(x, z);
             // Rand der Schneedecke: buchtet unregelmäßig ein und aus, nie näher als FlatRadius
@@ -96,14 +110,14 @@ namespace SFE.Game
             // Das Gleis läuft aus dem Hub hinaus durch ein Tal: Dort weichen Berge, Buckel und Dünen, die Talsohle steigt
             // zum Sattel, und unter den Schienen liegt ein ebener Damm. Hinter dem Hub (s < TrackStart) wirkt nichts davon.
             TrackCoords(x, z, out float s, out float d);
-            float ahead = Smooth(L.TrackStart - 1f, L.TrackStart, s);
+            float ahead = pass ? Smooth(L.TrackStart - 1f, L.TrackStart, s) : 0f;
             // Hinter dem Sattel schließt sich das Tal wieder: Dort steht eine ferne Kette quer – durch den Pass trifft der
             // Himmel auf Berge, nicht auf den Rand der Landschaft. Das Gleis endet vorher in der Senke dahinter.
             float carve = ahead * (1f - Smooth(L.SaddleAt + L.PassClose * 0.4f, L.SaddleAt + L.PassClose, s));
             float floorWidth = L.PassFloorWidth + L.PassWiden * 0.3f * s, wallWidth = L.PassWallWidth + L.PassWiden * s;
             float open = 1f - carve * (1f - Smooth(floorWidth, wallWidth, d)); // 0 im Tal, 1 draußen
             float lift = ahead * PassFloor(s) * (1f - Smooth(floorWidth, wallWidth * 1.2f, d));
-            float land = plain + lift + L.DriftHeight * drift + (knolls + Mountains(x, z, r, az)) * open;
+            float land = plain + lift + L.DriftHeight * drift + (knolls + Mountains(x, z, r, az) * (pass ? 1f : L.TundraMountains)) * open;
             float bed = ahead * (1f - Smooth(L.BedHalfWidth, L.BedHalfWidth + L.BedBlend, d));
             return Mathf.Lerp(land, TrackHeight(s) - L.BedDepth, bed);
         }
@@ -199,12 +213,16 @@ namespace SFE.Game
             public Material Material;
         }
 
-        private static Grid _grid;
+        /// <summary>[0] rund um den Hub, [1] der Sektor hinter dem Polar-Express.</summary>
+        private static readonly Grid[] Grids = new Grid[2];
 
-        private static Grid LandGrid()
+        private static Grid LandGrid(bool tundra = false)
         {
-            if (_grid != null && _grid.Material != null) return _grid;
-            int seg = L.Segments, cols = seg + 1;
+            var known = Grids[tundra ? 1 : 0];
+            if (known != null && known.Material != null) return known;
+            int seg = L.Segments;
+            int half = Mathf.RoundToInt(seg * L.TundraHalfAngle / 360f);
+            int cols = tundra ? 2 * half + 1 : seg + 1;
             var radii = new List<float>();
             float step = 2f * Mathf.PI / seg;
             for (float r = L.InnerRadius; r < L.OuterRadius; r *= 1f + step) radii.Add(r);
@@ -214,28 +232,29 @@ namespace SFE.Game
             for (int i = 0; i < rings; i++)
                 for (int j = 0; j < cols; j++)
                 {
-                    float a = (j % seg) * step;
+                    float a = (tundra ? j - half : j % seg) * step;
                     float x = Mathf.Sin(a) * radii[i], z = Mathf.Cos(a) * radii[i];
-                    pos[i * cols + j] = new Vector3(x, Height(x, z), z);
+                    pos[i * cols + j] = new Vector3(x, Height(x, z, !tundra), z);
                 }
             // Normalen aus dem ganzen Netz, damit nahe und ferne Hälfte an ihrer Naht gleich schattiert sind.
             var nrm = new Vector3[pos.Length];
             for (int i = 0; i < rings; i++)
                 for (int j = 0; j < cols; j++)
                 {
-                    int jn = (j % seg + 1) % seg, jp = (j % seg + seg - 1) % seg;
+                    int jn = tundra ? Mathf.Min(j + 1, cols - 1) : (j % seg + 1) % seg;
+                    int jp = tundra ? Mathf.Max(j - 1, 0) : (j % seg + seg - 1) % seg;
                     var dr = pos[Mathf.Min(i + 1, rings - 1) * cols + j] - pos[Mathf.Max(i - 1, 0) * cols + j];
                     var dt = pos[i * cols + jn] - pos[i * cols + jp];
                     nrm[i * cols + j] = Vector3.Cross(dr, dt).normalized;
                 }
-            _grid = new Grid
+            var grid = Grids[tundra ? 1 : 0] = new Grid
             {
                 Rings = rings, Cols = cols, Pos = pos, Normal = nrm,
                 Split = radii.FindIndex(r => r >= L.NearRadius),
                 Material = TerrainMaterial(pos, nrm, rings, cols),
             };
             ApplyEffects();
-            return _grid;
+            return grid;
         }
 
         /// <summary>
@@ -289,9 +308,9 @@ namespace SFE.Game
         private static int TexelsFor(int points) => 2 * points - 1;
 
         /// <summary>Nahe (mit Schatten) oder ferne Hälfte des Geländes.</summary>
-        private static Mesh LandMesh(bool near) => Shapes.Cached("landscape_" + (near ? "near" : "far") + L.Seed, () =>
+        private static Mesh LandMesh(bool near, bool tundra = false) => Shapes.Cached("landscape_" + (tundra ? "tundra_" : "") + (near ? "near" : "far") + L.Seed, () =>
         {
-            var g = LandGrid();
+            var g = LandGrid(tundra);
             int cols = g.Cols;
             int i0 = near ? 0 : g.Split, i1 = near ? g.Split : g.Rings - 1;
             int rings = i1 - i0 + 1;
@@ -468,8 +487,8 @@ namespace SFE.Game
                 if (on) _ice.EnableKeyword("_METALLICSPECGLOSSMAP");
                 else _ice.DisableKeyword("_METALLICSPECGLOSSMAP");
             }
-            if (_grid != null && _grid.Material != null)
-                _grid.Material.SetColor("_EmissionColor", RenderLook.IsOn(LookEffect.SnowGlow)
+            foreach (var grid in Grids)
+                if (grid != null && grid.Material != null) grid.Material.SetColor("_EmissionColor", RenderLook.IsOn(LookEffect.SnowGlow)
                     ? Palette.SnowScatter * (ArtStyle.SnowGlow.Strength * ArtStyle.Shading.SunIntensity) : Color.clear);
         }
 

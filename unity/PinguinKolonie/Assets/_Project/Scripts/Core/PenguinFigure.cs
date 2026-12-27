@@ -21,6 +21,7 @@ namespace SFE.Game
         /// <summary>Seite des Flügels, der etwas hält (−1 links, 1 rechts, 0 keiner), und wohin seine Spitze greift.</summary>
         private int _holding;
         private Vector3 _holdAt;
+        private PenguinMotion.Faces _faces;
 
         private PenguinFigure(PenguinShape shape, Transform body)
         {
@@ -58,6 +59,9 @@ namespace SFE.Game
                 Palette.Ring, "Ring");
             if (look == Prims.Look.Kalle) root.transform.localScale = Vector3.one * size * 1.25f;
             if (chick) root.transform.localScale = Vector3.one * size * 0.55f;
+            var motion = root.AddComponent<PenguinMotion>();
+            motion.Speaker = look == Prims.Look.Plain ? null : look.ToString().ToLowerInvariant();
+            motion.Setup(body, f._h, f._holding, f._faces);
             return root;
         }
 
@@ -209,15 +213,28 @@ namespace SFE.Game
                 }
             }
             // Lider und Brauen beider Augen: ein Teil. Eine Spur heller als der Kopf, sonst verschwinden sie im Dunkeln.
-            Prims.Part($"lids{s.GetHashCode()}_{look}", p => { Lids(p, mood, -1); Lids(p, mood, 1); }, _body, Vector3.zero,
-                Color.Lerp(head, Palette.PenguinWhite, 0.16f), "Lids");
+            Mesh LidsMesh(string state, Mood m) => Shapes.Parts($"lids{state}{s.GetHashCode()}_{look}", p => { Lids(p, m, -1); Lids(p, m, 1); });
+            Mood half = mood, shut = mood;
+            half.Upper = Mathf.Lerp(mood.Upper, -18f, 0.55f);
+            shut.Upper = -18f;                                 // die Lider treffen sich unter der Augenmitte
+            shut.Lower = 17f;
+            shut.Tilt = 0f;
+            _faces.LidsOpen = LidsMesh("", mood);
+            _faces.LidsHalf = LidsMesh("Half", half);
+            _faces.LidsShut = LidsMesh("Shut", shut);
+            Part("Lids", _faces.LidsOpen, Vector3.zero, Vector3.one, Quaternion.identity, Color.Lerp(head, Palette.PenguinWhite, 0.16f));
 
             // +Y zeigt nach vorn, +Z nach unten.
             var front = Surface(s.BeakHeight, 0f, out _) - new Vector3(0, 0, 0.012f);
             var size = new Vector3(s.BeakWidth, s.BeakLength, s.BeakWidth * 0.8f) * _h;
             var turn = Quaternion.Euler(90f + s.BeakTilt, 0, 0);
-            Part("Beak", Shapes.Parts("beak", p => p.Loft(BeakHalf(1f, 1f, -0.06f)).Loft(BeakHalf(0.80f, 0.86f, 0.20f))), front, size, turn, Palette.Beak);
-            Part("BeakDark", Shapes.Parts("beakDark", BeakDark), front, size, turn, Palette.PenguinBlack, ArtStyle.Surface.Glossy);
+            const float gape = 0.62f; // so weit klappt der Unterschnabel beim Sprechen auf
+            _faces.BeakShut = Shapes.Parts("beak", p => p.Loft(BeakHalf(1f, 1f, -0.06f)).Loft(BeakHalf(0.80f, 0.86f, 0.20f)));
+            _faces.BeakOpen = Shapes.Parts("beakOpen", p => p.Loft(BeakHalf(1f, 1f, -0.06f)).Loft(BeakHalf(0.80f, 0.86f, 0.20f, gape)));
+            _faces.GapShut = Shapes.Parts("beakDark", p => BeakDark(p, 0f));
+            _faces.GapOpen = Shapes.Parts("beakDarkOpen", p => BeakDark(p, 0.55f * gape));
+            Part("Beak", _faces.BeakShut, front, size, turn, Palette.Beak);
+            Part("BeakDark", _faces.GapShut, front, size, turn, Palette.PenguinBlack, ArtStyle.Surface.Glossy);
         }
 
         private static Quaternion EyeTurn(Vector3 normal) => Quaternion.LookRotation((normal + new Vector3(0, 0, 0.55f)).normalized, Vector3.up);
@@ -303,31 +320,32 @@ namespace SFE.Game
 
         private static readonly float[] BeakAt = { -0.1f, 0.12f, 0.45f, 0.78f, 0.95f, 1f }, BeakRadius = { 0.5f, 0.47f, 0.33f, 0.18f, 0.08f, 0.02f };
 
-        private static Vector3[] BeakSection(float y, float r, float width, float length, float down, float flat = 0.72f)
+        /// <param name="gape">Öffnung: klappt nach unten, je weiter vorn, desto mehr.</param>
+        private static Vector3[] BeakSection(float y, float r, float width, float length, float down, float flat = 0.72f, float gape = 0f)
         {
             var s = new Vector3[12];
             for (int k = 0; k < s.Length; k++)
             {
                 float a = 2f * Mathf.PI * k / s.Length;
                 // Zur Spitze hin leicht nach unten gebogen
-                s[k] = new Vector3(Mathf.Sin(a) * r * width, y * length, Mathf.Cos(a) * r * flat * width + down * (1f - y) + 0.10f * y * y);
+                s[k] = new Vector3(Mathf.Sin(a) * r * width, y * length, Mathf.Cos(a) * r * flat * width + down * (1f - y) + 0.10f * y * y + gape * Mathf.Max(0f, y));
             }
             return s;
         }
 
-        private static Vector3[][] BeakHalf(float width, float length, float down)
+        private static Vector3[][] BeakHalf(float width, float length, float down, float gape = 0f)
         {
             var s = new Vector3[BeakAt.Length][];
-            for (int i = 0; i < s.Length; i++) s[i] = BeakSection(BeakAt[i], BeakRadius[i], width, length, down);
+            for (int i = 0; i < s.Length; i++) s[i] = BeakSection(BeakAt[i], BeakRadius[i], width, length, down, gape: gape);
             return s;
         }
 
         /// <summary>Dunkles am Schnabel: Hornspitze, Mundspalt, Nasenlöcher.</summary>
-        private static void BeakDark(MeshParts p)
+        private static void BeakDark(MeshParts p, float gape)
         {
             p.Loft(new[] { BeakSection(0.80f, 0.172f, 1.03f, 1f, -0.06f), BeakSection(0.86f, 0.150f, 1.06f, 1f, -0.06f), BeakSection(0.96f, 0.085f, 1.1f, 1f, -0.06f), BeakSection(1.03f, 0.015f, 1f, 1f, -0.06f) }, 60f);
             var gap = new List<Vector3[]>();
-            for (int i = 0; i < 5; i++) gap.Add(BeakSection(BeakAt[i], BeakRadius[i], 1.045f, 0.97f, 0.13f, 0.09f));
+            for (int i = 0; i < 5; i++) gap.Add(BeakSection(BeakAt[i], BeakRadius[i], gape > 0f ? 0.86f : 1.045f, gape > 0f ? 0.80f : 0.97f, 0.13f, 0.09f, gape));
             p.Loft(gap, 60f);
             for (int side = -1; side <= 1; side += 2)
                 p.Loft(new[]

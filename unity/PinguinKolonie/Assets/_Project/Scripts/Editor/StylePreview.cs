@@ -178,6 +178,8 @@ namespace SFE.Game.EditorTools
                 Shoot(cam, lanternScene, new Vector3(-0.5f, 0.55f, 0), 3.2f, 8f, 25f, Path.Combine(dir, "laterne.png"));
                 Shoot(cam, lanternScene, new Vector3(0, 0, 1.1f), 6.5f, 50f, 0f, Path.Combine(dir, "laterne_brett.png"));
 
+                ShootMotion(cam, world, dir);
+                ShootBackdrops(cam, world, dir);
                 ShootUi(cam, world, Path.Combine(dir, "oberflaeche.png"));
                 ShootPortraits(cam, Path.Combine(dir, "portraets.png"));
                 Debug.Log("Stilprobe gespeichert: " + dir);
@@ -191,6 +193,67 @@ namespace SFE.Game.EditorTools
                     if (previous.IsValid()) SceneManager.SetActiveScene(previous);
                 }
             }
+        }
+
+        /// <summary>Bewegungen als Bildreihe (ADR-38, ADR-40): Schritte, Sprechen und Blinzeln, Robo-Robbe und Maschinen im Lauf.</summary>
+        private static void ShootMotion(Camera cam, Transform world, string dir)
+        {
+            var steps = Group(world, "Bewegung");
+            Ground(steps);
+            void Show(Prims.Look look, float x, float z, float yaw, PenguinMotion.Pose pose)
+            {
+                var p = Prims.Penguin(steps, look.ToString(), look, 1f).transform;
+                p.localPosition = new Vector3(x, 0, z);
+                p.localRotation = Quaternion.Euler(0, yaw, 0);
+                p.GetComponent<PenguinMotion>().Apply(pose);
+            }
+            for (int i = 0; i < 6; i++)
+                Show(Prims.Look.Pip, -2.2f + i * 0.85f, 1f, 130f, new PenguinMotion.Pose { Time = 1f, Step = i * Mathf.PI / 3f, Walk = 1f });
+            for (int i = 0; i < 3; i++)
+                Show(Prims.Look.Pip, -2.2f + i * 0.85f, -0.4f, 175f, new PenguinMotion.Pose { Time = 1.2f + i * 1.4f, Talk = 1f, BeakOpen = i != 1 });
+            for (int i = 0; i < 3; i++)
+                Show(Prims.Look.Grete, 0.35f + i * 0.85f, -0.4f, 175f, new PenguinMotion.Pose { Blink = i * 0.5f });
+            Shoot(cam, steps, new Vector3(0, 0.4f, 0.2f), 6.6f, 16f, 0f, Path.Combine(dir, "bewegung.png"));
+
+            var run = Group(world, "Betrieb");
+            Ground(run);
+            float[] trips = { 0.03f, 0.17f, 0.31f, 0.43f, 0.52f, 0.67f };
+            for (int i = 0; i < trips.Length; i++)
+            {
+                var home = run.position + new Vector3(-2.6f + i * 0.95f, 0, 1f);
+                FishFactoryPieces.Create(FactoryLayout.Robot, run).GetComponent<RoboSealMotion>().Pose(home, home + new Vector3(0.5f, 0, -0.8f), trips[i], true);
+            }
+            char[] codes = { 'S', 'F', 'P', FactoryLayout.Belt, FactoryLayout.Belt };
+            for (int i = 0; i < codes.Length; i++)
+            {
+                var m = FishFactoryPieces.Create(codes[i], run);
+                m.transform.localPosition = new Vector3(i < 3 ? -2.3f + i * 1.2f : -1.8f + i, 0, -1f);
+                m.GetComponent<FactoryMachine>().Pose(1.13f);
+            }
+            Shoot(cam, run, new Vector3(0, 0.3f, 0), 6.5f, 30f, 0f, Path.Combine(dir, "betrieb.png"));
+        }
+
+        /// <summary>Hintergründe (ADR-39) aus den Kameras des Spiels: Labor, Halle, Tundra.</summary>
+        private static void ShootBackdrops(Camera cam, Transform world, string dir)
+        {
+            var lab = Group(world, "Labor");
+            Backdrops.Lab(lab, new Rect(-0.9f, -0.9f, 25.8f, 25.8f), 36f);
+            Prims.Make(PrimitiveType.Cube, lab, new Vector3(12f, -0.26f, 12f), new Vector3(25.8f, 0.5f, 25.8f), Palette.ScreenFrame, "ScreenFrame");
+            Prims.Make(PrimitiveType.Cube, lab, new Vector3(12f, 0f, 12f), new Vector3(24f, 0.02f, 24f), Palette.ScreenIce, "Screen");
+            Shoot(cam, lab, new Vector3(12f, 0, 10.5f), 64f, 64f, 0f, Path.Combine(dir, "labor.png"));
+
+            var hall = Group(world, "Halle");
+            Backdrops.Hall(hall, 12, 7);
+            Prims.Make(PrimitiveType.Cube, hall, new Vector3(-30f, -0.08f, 8.5f), new Vector3(59.9f, 0.1f, 90f), Palette.Sea, "Water");
+            Shoot(cam, hall, new Vector3(6f, 0, 1.9f), 34f, 40f, 0f, Path.Combine(dir, "halle.png"));
+
+            var tundra = Group(world, "Tundra");
+            Prims.SetSurface(Prims.Make(PrimitiveType.Cylinder, tundra, new Vector3(0, -0.05f, 0), new Vector3(60, 0.1f, 60), Palette.Mg2Tundra, "Ground"), ArtStyle.Surface.Snow);
+            ArcticLandscape.BuildTundra(tundra);
+            RenderLook.AddOutdoor(tundra.gameObject);
+            Props.KalleSled(tundra).localPosition = new Vector3(3f, 0, 0);
+            Face(Prims.Penguin(tundra, "Pip", Prims.Look.Pip, 1.3f), new Vector3(0.5f, 0, -2.8f));
+            Shoot(cam, tundra, new Vector3(1.2f, 0.8f, 0), 12f, 8f, 0f, Path.Combine(dir, "tundra.png"));
         }
 
         /// <summary>
