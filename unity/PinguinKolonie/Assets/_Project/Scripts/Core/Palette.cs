@@ -84,7 +84,16 @@ namespace SFE.Game
         public static readonly Color Sea = Siemens.DarkBlue;
         public static readonly Color Ice = Tint(Siemens.SoftBlue, 0.20f);
         public static readonly Color IceShadow = Tint(Siemens.SoftBlue, 0.34f);
+        /// <summary>Blankes Eis und Risse darin (Eisfläche im Hub): dunkler als der angewehte Schnee, damit man beides unterscheidet.</summary>
+        public static readonly Color IcePolished = Tint(Siemens.SoftBlue, 0.24f);
+        public static readonly Color IceCrack = Tint(Siemens.Blue, 0.42f);
         public static readonly Color Snow = Siemens.LightSand;
+        public static readonly Color SnowFlake = Siemens.LightSand;
+        /// <summary>Licht, das im Schnee gewandert ist: bläulich, weil Eis Rot stärker schluckt.</summary>
+        public static readonly Color SnowScatter = Tint(Siemens.SoftBlue, 0.45f);
+        /// <summary>Farbstimmung draußen: kühle Schatten, warme Lichter. Mittelgrau heißt „unverändert“, darum nur wenig Farbe.</summary>
+        public static readonly Color GradeShadows = Color.Lerp(Color.gray, Siemens.Blue, 0.22f);
+        public static readonly Color GradeHighlights = Color.Lerp(Color.gray, Siemens.Orange, 0.14f);
         /// <summary>Fels an steilen Berghängen (ArcticLandscape): Dark Sand mit Deep Blue abgedunkelt – kühles Graubraun,
         /// das im Dunst nach hinten heller wird. Reines Deep Blue wirkte wie ein Loch in der Landschaft.</summary>
         public static readonly Color Rock = Shade(Siemens.DarkSand, 0.45f);

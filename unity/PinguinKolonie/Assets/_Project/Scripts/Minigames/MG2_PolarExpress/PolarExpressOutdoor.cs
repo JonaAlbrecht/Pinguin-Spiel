@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using SFE.SimCore.Flow;
 using UnityEngine;
 
@@ -18,8 +17,6 @@ namespace SFE.Game
         private const float Meter = 0.08f;
 
         private GameRoot _root;
-        private readonly List<Transform> _flakes = new List<Transform>();
-        private float _wind = 6f;
         private System.Random _rnd;
 
         public static PolarExpressOutdoor Create(GameRoot root, Vector3 origin)
@@ -36,7 +33,8 @@ namespace SFE.Game
         private void Build()
         {
             var t = transform;
-            Prims.Make(PrimitiveType.Cylinder, t, new Vector3(0, -0.05f, 0), new Vector3(120, 0.1f, 120), Palette.Mg2Tundra, "Tundra");
+            Prims.SetSurface(Prims.Make(PrimitiveType.Cylinder, t, new Vector3(0, -0.05f, 0), new Vector3(120, 0.1f, 120), Palette.Mg2Tundra, "Tundra"),
+                ArtStyle.Surface.Snow);
             // Gleis: zwei Schienen auf Schwellen
             foreach (float z in new[] { -0.4f, 0.4f })
                 Prims.Make(PrimitiveType.Cube, t, new Vector3(0, 0.06f, z), new Vector3(90, 0.07f, 0.07f), Palette.Mg2Rail, "Rail");
@@ -47,34 +45,12 @@ namespace SFE.Game
                 float x = -30 + (float)_rnd.NextDouble() * 60, z = 3 + (float)_rnd.NextDouble() * 14;
                 if (i % 2 == 0) z = -z - 2f;
                 float s = 0.6f + (float)_rnd.NextDouble() * 1.4f;
-                Prims.Make(PrimitiveType.Sphere, t, new Vector3(x, 0, z), new Vector3(s * 1.5f, s * 0.6f, s), Palette.Snow, "SnowPile");
+                Prims.SetSurface(Prims.Make(PrimitiveType.Sphere, t, new Vector3(x, 0, z), new Vector3(s * 1.5f, s * 0.6f, s), Palette.Snow, "SnowPile"),
+                    ArtStyle.Surface.Snow);
             }
-            // Schneeflocken im Gegenwind
-            for (int i = 0; i < 90; i++)
-            {
-                var f = Prims.Make(PrimitiveType.Cube, t, RandomFlake(true), Vector3.one * 0.06f, Palette.Mg2Flake, "Flake");
-                _flakes.Add(f.transform);
-            }
-        }
-
-        private Vector3 RandomFlake(bool anywhere)
-        {
-            float x = anywhere ? -14 + (float)_rnd.NextDouble() * 28 : -14f;
-            return new Vector3(x, 0.2f + (float)_rnd.NextDouble() * 3f, -3f + (float)_rnd.NextDouble() * 6f);
-        }
-
-        private void Update()
-        {
-            // Wind von links nach rechts – kräftig, mit leichtem Wirbeln
-            float dt = Time.deltaTime;
-            foreach (var f in _flakes)
-            {
-                var p = f.localPosition;
-                p.x += _wind * dt;
-                p.y += Mathf.Sin(Time.time * 3f + p.z * 2f) * 0.4f * dt;
-                if (p.x > 14f) p = RandomFlake(false);
-                f.localPosition = p;
-            }
+            // Schnee im Gegenwind: von links nach rechts, schnelle Flocken ziehen Striche (ADR-32)
+            RenderLook.AddOutdoor(gameObject);
+            SnowParticles.Create(t, ArtStyle.SnowDrift.TundraCount, ArtStyle.SnowDrift.TundraBox, ArtStyle.SnowDrift.TundraWind, false);
         }
 
         private GameObject Stand(string name, Prims.Look look, Vector3 pos, float yaw, string speakerId)
@@ -111,7 +87,7 @@ namespace SFE.Game
             for (float t = 0; t < 6.5f; t += Time.deltaTime)
             {
                 float push = t < 1.2f ? 1.6f : 0.4f;           // Anfahren, dann reicht die Kraft kaum gegen den Wind
-                float drag = 0.9f * v * v + 0.25f * _wind * 0.1f; // flache Front: viel Widerstand
+                float drag = 0.9f * v * v + 0.25f * ArtStyle.SnowDrift.TundraWind.x * 0.1f; // flache Front: viel Widerstand
                 v = Mathf.Max(0.05f, v + (push - drag) * Time.deltaTime);
                 sled.localPosition += Vector3.left * v * Time.deltaTime;
                 sled.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 30f) * 0.6f);      // rüttelt

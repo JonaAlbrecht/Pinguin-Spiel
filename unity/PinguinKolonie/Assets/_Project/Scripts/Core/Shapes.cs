@@ -100,6 +100,14 @@ namespace SFE.Game
             return m;
         }
 
+        /// <summary>Quadrat der Kantenlänge 1 in der XY-Ebene, sichtbar von −Z (für Scheiben, die zur Kamera schauen).</summary>
+        public static Mesh Quad() => Cached("quad", () => new Mesh
+        {
+            vertices = new[] { new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f), new Vector3(0.5f, 0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f) },
+            uv = new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up },
+            triangles = new[] { 0, 2, 1, 0, 3, 2 },
+        });
+
         /// <summary>Leicht gewölbter Kegel entlang +Y, Grundfläche Durchmesser 1 bei 0, Spitze bei 1 (Schnabel).</summary>
         public static Mesh Cone(int segments) => Cached("cone" + segments, () =>
             Revolve(new[]

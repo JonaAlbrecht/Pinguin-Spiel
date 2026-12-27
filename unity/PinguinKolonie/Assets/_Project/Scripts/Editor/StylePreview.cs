@@ -122,6 +122,7 @@ namespace SFE.Game.EditorTools
                 // Kalles Versuch draußen (HubWorld.PlayKalleAttempt): dasselbe Raster, dieselben Bausteine, dieselbe Kamera.
                 var kalleScene = Group(world, "KalleSiedlung");
                 ArcticLandscape.Build(kalleScene); // dieselbe Landschaft wie im Hub (ADR-31)
+                HubWorld.AddWeather(kalleScene);
                 var site = Group(kalleScene, "KalleSettlement");
                 site.localPosition = HubWorld.KallePlot;
                 var kalleGrid = SettlementGrid.FromRows(GameData.Load().Settlement.KalleTiles);
@@ -185,6 +186,7 @@ namespace SFE.Game.EditorTools
             foreach (var p in HubWorld.ColonySpots)
                 Face(Prims.Penguin(hub, "Colony", Prims.Look.Plain, 1.3f), p);
             var pip = Prims.Penguin(hub, "Pip", Prims.Look.Pip, 1.25f).transform;
+            HubWorld.AddWeather(hub);
             LogCost(hub.Find("Landscape"));
             LogCost(hub.Find("Track"));
 
@@ -202,6 +204,30 @@ namespace SFE.Game.EditorTools
             Shoot(cam, hub, new Vector3(0, 1f, 0), 88f, 12f, ArtStyle.Landscape.TrackYaw + 185f, Path.Combine(dir, "hub_weit.png"));
             // Das Gleis entlang: Blickpunkt 40 m weiter auf dem Gleis, Kamera knapp hinter dem Bahnsteig in Augenhöhe.
             Shoot(cam, hub, ArcticLandscape.TrackPoint(45f) + Vector3.up * 1.5f, 40f, 4f, ArtStyle.Landscape.TrackYaw, Path.Combine(dir, "hub_pass.png"));
+            ShootEffects(cam, hub, dir);
+        }
+
+        /// <summary>
+        /// Was jede Bildwirkung beiträgt (ADR-32): derselbe Blick auf den Huddle-Platz, erst ohne alle, dann kommt Bild für
+        /// Bild eine dazu. Flacher als die Spielkamera, damit man Glanz und Schneerand sieht.
+        /// </summary>
+        private static void ShootEffects(Camera cam, Transform hub, string dir)
+        {
+            var effects = (LookEffect[])Enum.GetValues(typeof(LookEffect));
+            try
+            {
+                foreach (var e in effects) RenderLook.SetEffect(e, false);
+                Shoot(cam, hub, new Vector3(0, 0.5f, 5f), 17f, 22f, 0f, Path.Combine(dir, "wirkung_0_ohne.png"));
+                for (int i = 0; i < effects.Length; i++)
+                {
+                    RenderLook.SetEffect(effects[i], true);
+                    Shoot(cam, hub, new Vector3(0, 0.5f, 5f), 17f, 22f, 0f, Path.Combine(dir, $"wirkung_{i + 1}_{effects[i]}.png"));
+                }
+            }
+            finally
+            {
+                foreach (var e in effects) RenderLook.SetEffect(e, true);
+            }
         }
 
         /// <summary>Objekte, Teilmeshes (≈ Zeichenaufrufe) und Dreiecke eines Teils – für das Leistungsbudget (docs/04).</summary>

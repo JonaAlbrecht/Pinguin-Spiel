@@ -106,6 +106,7 @@ namespace SFE.Game
 
             _pip = Prims.Penguin(t, "Pip", Prims.Look.Pip, 1.25f);
             _pip.transform.localPosition = PipStart;
+            AddWeather(t).KickUpUnder(_pip.transform);
             _target = _pip.transform.position;
 
             _clickMarker = Prims.Make(PrimitiveType.Cylinder, t, Vector3.zero, new Vector3(0.5f, 0.01f, 0.5f), Palette.Selected, "ClickMarker").transform;
@@ -114,6 +115,13 @@ namespace SFE.Game
             _talkPrompt = Prims.Label(t, ui.Ui("hubTalkPrompt"), Vector3.zero, 0.03f, Palette.Text);
             _talkPrompt.fontStyle = FontStyle.Bold;
             _talkPrompt.gameObject.SetActive(false);
+        }
+
+        /// <summary>Treibender Schnee und Farbstimmung im Hub (ADR-32) – für Spiel und Stilprobe gleich.</summary>
+        public static SnowParticles AddWeather(Transform hub)
+        {
+            RenderLook.AddOutdoor(hub.gameObject);
+            return SnowParticles.Create(hub, ArtStyle.SnowDrift.HubCount, ArtStyle.SnowDrift.HubBox, ArtStyle.SnowDrift.HubWind, true);
         }
 
         /// <summary>

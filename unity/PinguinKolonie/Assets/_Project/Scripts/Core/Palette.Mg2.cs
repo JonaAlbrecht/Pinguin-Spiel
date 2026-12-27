@@ -41,7 +41,6 @@ namespace SFE.Game
         public static readonly Color Mg2SledFront = Siemens.DarkSand;
         public static readonly Color Mg2Motor = Siemens.DeepBlue80;
         public static readonly Color Mg2Smoke = Siemens.DeepBlue20;
-        public static readonly Color Mg2Flake = Siemens.LightSand;
         /// <summary>Pips windschnittiger Zug draußen: hell mit Petrol-Streifen (Siemens-Primärfarben).</summary>
         public static readonly Color Mg2TrainOutside = Siemens.LightSand;
         public static readonly Color Mg2TrainStripe = Siemens.Petrol;

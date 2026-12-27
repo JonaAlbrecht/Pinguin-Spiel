@@ -30,6 +30,7 @@ dass keine Farbe an der Palette vorbeigeht.
    | `hub_west.png` | Pip am Westrand vor Kalles Baustelle – Übergang vom Eis in die verschneite Ebene |
    | `hub_weit.png` | vom Pass zurück auf Hub, Schneeebene und die gestaffelten Berge |
    | `hub_pass.png` | aus Augenhöhe am Bahnsteig das Gleis entlang in den Pass – verschwindet es über dem Sattel in der Ferne, trifft der Himmel nur auf Berge? |
+   | `wirkung_0_ohne.png` … `wirkung_5_….png` | derselbe Blick ohne die Bildwirkungen aus ADR-32, dann kommt je Bild eine dazu – trägt jede etwas bei, stört keine? |
    | `laterne.png` | Laterne und Iglu nah von der Seite |
    | `laterne_brett.png` | dieselben Bausteine so wie auf dem Spielbrett in der Rechentafel (50°, 6,5 m, Feldabstand 1 m) – Laterne von oben erkennbar? |
    | `oberflaeche.png` | Titel, Knöpfe, Fenster, Sprechernamen, Ampeln, Wärmeskala, Siemens-Primärfarben – beschriftet mit den Namen in `Palette.cs` |
@@ -86,6 +87,31 @@ Vorher: matte Facetten im Diorama-Look (ADR-16) – zurück mit `Flat = true` un
 | **Kantenglättung** | 4× MSAA + SMAA (hoch), 2× MSAA + FXAA + 0,8–0,9 Auflösung (sparsam) | `RenderQuality` ändert eine Laufzeitkopie des Pipeline-Assets. Die Nachbearbeitung bleibt in beiden Stufen an – ohne Tonemapping frisst Schnee aus. |
 | **Neue Shader-Schalter** | Varianten-Materialien in `Resources/Materials/Varianten` | Wer in `Surfaces.ApplyTo` einen neuen Schalter (Keyword) setzt, führt danach „Render-Pipeline einrichten (URP)“ aus – sonst fehlt die Variante im Build (ADR-28). |
 
+### Zwölf Techniken für ein realistisches Bild (ADR-32)
+
+Vorlage ist ein Reel, das eine flache Schneeszene Schritt für Schritt realistisch macht (holcdenis, „Twelve words“). „Mach es
+realistisch“ sagt nicht, was fehlt – die Liste schon. Stand bei uns:
+
+| Technik | Stand | Wo |
+|---|---|---|
+| Prozedurales Rauschen | neu: Schneefahnen und Risse auf dem Eis; Gelände seit ADR-31 | `ArcticLandscape.IceAt`, Schalter `IceField` |
+| Normal-Maps | seit ADR-27; neu auch Tundra und Schneehaufen in MG2 | `SurfaceTextures` |
+| Rauheitskarte | neu: blankes Eis glänzt, Schnee daneben nicht | Oberfläche `IceField`, Schalter `IceField` |
+| Umgebungsverdeckung | seit ADR-27 | `Atmosphere.AmbientOcclusion` |
+| Himmel als Lichtquelle | seit ADR-27, prozedural statt Foto | `RenderLook.Sky`, Himmels-Cubemap |
+| Weiche Schatten | seit ADR-27 | `RenderQuality` |
+| Licht im Schnee (Subsurface Scattering) | neu, angenähert: weiche Lichtgrenze als Leuchtbild im Gelände | `ArtStyle.SnowGlow`, Schalter `SnowGlow` |
+| Partikel | neu: Flocken, aufgewirbelter Schnee unter Pips Füßen; ersetzt die Würfel-Flocken in MG2 | `SnowParticles`, Schalter `SnowDrift` |
+| Volumetrisches Licht | neu, angenähert: Lichtschein um Laternen, nur draußen | `Atmosphere.HazeSize/-Opacity`, Schalter `LanternHaze` |
+| Bewegungsunschärfe | nur für Flocken (Striche in Flugrichtung) | `SnowDrift.Exposure` |
+| Farbstimmung | ACES seit ADR-27; neu: kühle Schatten, warme Lichter, nur draußen | `Palette.GradeShadows/-Highlights`, Schalter `ColorGrade` |
+| Ebene Spiegelung | **bewusst nicht** | siehe ADR-32 |
+
+- Jede neue Wirkung ist ein Schalter: `RenderLook.SetEffect(LookEffect.…, false)`.
+- **Spielbretter bleiben unverändert.** Farben sind dort Daten (Wärmebild). Szenen im Freien melden sich mit
+  `RenderLook.AddOutdoor` an; nur dort wirken Lichtschein und Farbstimmung.
+- Das Schneeleuchten ist für die feste Sonne vorausberechnet. Wer die Sonne bewegt, muss es neu rechnen.
+
 ## 3. Landschaft um den Hub (`ArtStyle.Landscape`, `ArcticLandscape`)
 
 Seit 21.10.2026 (ADR-31, Spieltest: „Rand und Hintergrund müssen besser aussehen“). Vorher: runde Scholle in einem
@@ -95,6 +121,7 @@ Kolonie liegt weit im Inland (docs/02, Entscheidung Jona); das Gleis zur Küste 
 | Regel | Wert | Warum |
 |---|---|---|
 | **Keine Kante am Weg** | Eis eben bis `FlatRadius` 15 m, Pip läuft bis 13 m (`HubWorld.FloeRadius − 1`) | Das Eis geht über den Bildrand hinaus weiter; die Grenze von Pips Weg sieht man nicht. |
+| **Eis mit angewehtem Schnee** | Schneefahnen längs des Windes, höchstens `IceSnowCover` 0,7 deckend; Risse zwischen Platten von ≈ `CrackSpacing` 6 m | Eine einfarbige Fläche wirkt wie Papier. Nie ganz weiß, damit sich Iglus abheben (ADR-29, ADR-32). |
 | **Schnee steigt aus dem Eis** | Rand bei `SnowEdge` 19,5 m ± `SnowEdgeJag`, weicher Wulst `SnowBank` | Ein unregelmäßiger Rand statt eines zweiten Kreises; der Schnee liegt im Gelände knapp unter dem Eis und steigt heraus. |
 | **Wind formt den Schnee** | Dünen quer zum Nordwestwind (`DuneSpacing` 6 m), Windgangeln längs | Unter der Südostsonne fangen die Kämme Licht und Schatten; nur längs liegende Verwehungen wirkten flach. |
 | **Berge ringsum** | Vorberge 36 m / 7 m hoch, Kette 70 m / 22 m, Hauptkamm 108 m / 48 m | Vorne runde Kuppen, hinten scharfe Grate; der Dunst hellt die hinteren Ketten auf. |

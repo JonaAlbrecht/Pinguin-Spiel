@@ -68,6 +68,27 @@ namespace SFE.Game
             return tex;
         }
 
+        private static Texture2D _softDot;
+
+        /// <summary>Weiche runde Scheibe, zum Rand hin durchsichtig (Schneeflocken, Lichtschein der Laternen).</summary>
+        public static Texture2D SoftDot()
+        {
+            if (_softDot != null) return _softDot;
+            const int n = 64;
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float d = new Vector2(x + 0.5f - n / 2f, y + 0.5f - n / 2f).magnitude / (n / 2f);
+                    float a = Mathf.Clamp01(1f - d);
+                    px[y * n + x] = Palette.Alpha(Color.white, a * a * (3f - 2f * a));
+                }
+            _softDot = new Texture2D(n, n, TextureFormat.RGBA32, true) { name = "SoftDot", wrapMode = TextureWrapMode.Clamp };
+            _softDot.SetPixels(px);
+            _softDot.Apply(true, true);
+            return _softDot;
+        }
+
         private static float H(float[] h, int x, int y) => h[((y + Size) % Size) * Size + (x + Size) % Size];
 
         /// <summary>Kachelbares Rauschen: vier versetzte Abtastungen, nach Lage gemischt – die Ränder passen nahtlos.</summary>

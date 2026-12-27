@@ -346,8 +346,38 @@ namespace SFE.Game
                 // Schatten bekommen nur die Laternen nahe am Blickpunkt – das entscheidet RenderLook pro Bild (Audit B-02).
                 l.shadows = LightShadows.None;
                 RenderLook.AddLantern(l);
+
+                // Lichtschein: kalte Luft voller Eiskristalle leuchtet um die Lampe. RenderLook dreht ihn zur Kamera und
+                // zeigt ihn nur draußen – auf dem Spielbrett zählt die Farbe des Wärmebilds.
+                var haze = new GameObject("Haze");
+                haze.transform.SetParent(t, false);
+                haze.transform.localPosition = l.transform.localPosition;
+                haze.transform.localScale = Vector3.one * ArtStyle.Atmosphere.HazeSize;
+                haze.AddComponent<MeshFilter>().sharedMesh = Shapes.Quad();
+                var hr = haze.AddComponent<MeshRenderer>();
+                hr.sharedMaterial = HazeMaterial;
+                hr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                hr.receiveShadows = false;
+                hr.enabled = false;
+                RenderLook.AddHaze(hr);
             }
             return root;
+        }
+
+        private static Material _haze;
+
+        private static Material HazeMaterial
+        {
+            get
+            {
+                if (_haze == null)
+                    _haze = new Material(Unlit)
+                    {
+                        name = "Haze", mainTexture = SurfaceTextures.SoftDot(),
+                        color = Palette.Alpha(Palette.LanternGlow, ArtStyle.Atmosphere.HazeOpacity),
+                    };
+                return _haze;
+            }
         }
 
         public static GameObject SnowWall(Transform parent, float scale = 1f)

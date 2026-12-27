@@ -65,7 +65,7 @@ namespace SFE.Game
         }
 
         /// <summary>Oberflächenarten. Welche ein Teil hat, entscheidet der Bau (Prims) – die Werte stehen in <see cref="Surfaces"/>.</summary>
-        public enum Surface { Default, Snow, Ice, Water, Glossy, Metal, Glow, Feather, Terrain }
+        public enum Surface { Default, Snow, Ice, Water, Glossy, Metal, Glow, Feather, Terrain, IceField }
 
         /// <summary>
         /// Physikalische Oberflächen (URP Lit): Glanz, Metall, Struktur (prozedurale Normal-Map) und Leuchten.
@@ -91,6 +91,11 @@ namespace SFE.Game
                 /// </summary>
                 public float Flow;
                 public float DetailTiling;
+                /// <summary>
+                /// Glanz je Stelle aus einem Bild (Alpha-Kanal, malgenommen mit <see cref="Smoothness"/>) statt überall gleich.
+                /// Wer das setzt, muss dem Material ein <c>_MetallicGlossMap</c> geben (<see cref="ArcticLandscape"/>).
+                /// </summary>
+                public bool GlossMap;
             }
 
             public static readonly Spec Default = new Spec { Smoothness = Shading.Smoothness };
@@ -113,7 +118,13 @@ namespace SFE.Game
             /// zweite Lage (Detail-Normal-Map) mit eigener Kachelung – so geht Fels weich in Schnee über statt in Dreiecksstufen.
             /// Gleiche Shader-Schalter wie Wasser (_NORMALMAP, _DETAIL_MULX2).
             /// </summary>
-            public static readonly Spec Terrain = new Spec { Smoothness = 0.2f, Normal = SurfaceTextures.Kind.Snow, NormalStrength = 0.5f, DetailTiling = 1f };
+            public static readonly Spec Terrain = new Spec { Smoothness = 0.2f, Normal = SurfaceTextures.Kind.Snow, NormalStrength = 0.5f, DetailTiling = 1f, Emission = SnowGlow.Strength };
+
+            /// <summary>
+            /// Eisfläche im Hub (ADR-32): blankes Eis und angewehter Schnee aus einem gemalten Farbbild, dazu eine
+            /// Rauheitskarte – Eis glänzt, Schnee daneben nicht. Körnung als zweite Lage wie bei <see cref="Terrain"/>.
+            /// </summary>
+            public static readonly Spec IceField = new Spec { Smoothness = 0.9f, Normal = SurfaceTextures.Kind.Snow, NormalStrength = 0.4f, DetailTiling = 1f, GlossMap = true };
 
             public static Spec For(Surface s)
             {
@@ -127,6 +138,7 @@ namespace SFE.Game
                     case Surface.Glow: return Glow;
                     case Surface.Feather: return Feather;
                     case Surface.Terrain: return Terrain;
+                    case Surface.IceField: return IceField;
                     default: return Default;
                 }
             }
@@ -169,6 +181,7 @@ namespace SFE.Game
                     m.SetTextureScale("_DetailAlbedoMap", Vector2.one * s.DetailTiling);
                     m.EnableKeyword("_DETAIL_MULX2");
                 }
+                if (s.GlossMap) m.EnableKeyword("_METALLICSPECGLOSSMAP");
                 if (s.Emission > 0f && m.HasProperty("_EmissionColor"))
                 {
                     m.SetColor("_EmissionColor", m.color * s.Emission);
@@ -211,6 +224,47 @@ namespace SFE.Game
             public static readonly float Vignette = 0.2f;
             /// <summary>Umgebungsverdeckung (SSAO): dunkelt Fugen, Kontaktflächen und Ecken ab.</summary>
             public static readonly float AmbientOcclusion = 1.1f;
+            /// <summary>Farbstimmung draußen (ADR-32): negativ = die warmen Lichter wiegen schwerer als die kühlen Schatten.</summary>
+            public static readonly float GradeBalance = -10f;
+            /// <summary>
+            /// Lichtschein um Laternen im Freien: Durchmesser (m, bei Größe 1) und Deckkraft. Nur ein Hauch – ein kräftiger
+            /// gelber Fleck wirkte wie das alte Glühbirnen-Symbol (ADR-29).
+            /// </summary>
+            public static readonly float HazeSize = 1.1f, HazeOpacity = 0.22f;
+        }
+
+        /// <summary>
+        /// Schnee leuchtet nach (ADR-32): Licht dringt in Schnee ein und tritt neben der beschienenen Stelle wieder aus. Die
+        /// Lichtgrenze läuft darum weich aus statt hart abzubrechen. Ohne eigenen Shader: Die Sonne steht fest, also wird der
+        /// Schein einmal in ein Leuchtbild des Geländes gerechnet (<see cref="ArcticLandscape"/>).
+        /// </summary>
+        public static class SnowGlow
+        {
+            /// <summary>Wie weit das Licht hinter die Lichtgrenze reicht (0 = gar nicht, 1 = bis zur Rückseite).</summary>
+            public static readonly float Wrap = 0.5f;
+            /// <summary>Leuchtkraft an der Lichtgrenze; deutlich unter Sonnenschnee (≈ 1,5), sonst verschwinden die Schatten.</summary>
+            public static readonly float Strength = 0.22f;
+        }
+
+        /// <summary>Schnee in der Luft (<see cref="SnowParticles"/>, ADR-32). Maße in Metern und Sekunden.</summary>
+        public static class SnowDrift
+        {
+            /// <summary>Hub: ein paar Flocken über dem Bildausschnitt, Wind aus Nordwest wie in den Leveldaten.</summary>
+            public static readonly int HubCount = 260;
+            public static readonly Vector3 HubBox = new Vector3(28f, 6f, 22f), HubWind = new Vector3(0.9f, -0.45f, -0.9f);
+            /// <summary>MG2 draußen: kräftiger Gegenwind von links.</summary>
+            public static readonly int TundraCount = 420;
+            public static readonly Vector3 TundraBox = new Vector3(30f, 4f, 9f), TundraWind = new Vector3(6f, -0.35f, 0f);
+
+            public static readonly float SizeMin = 0.03f, SizeMax = 0.075f, Sway = 0.12f, Opacity = 0.85f;
+            /// <summary>Belichtungszeit: So lange zieht eine Flocke ihren Strich – nur Schnelles verwischt, das Bild bleibt scharf.</summary>
+            public static readonly float Exposure = 0.03f;
+            public static readonly float Brightness = 1.4f;
+
+            /// <summary>Aufgewirbelter Schnee: alle so viele Meter so viele Wölkchen.</summary>
+            public static readonly float StepLength = 0.32f;
+            public static readonly int PuffsPerStep = 5, PuffCount = 60;
+            public static readonly float PuffSize = 0.09f, PuffSeconds = 0.55f, PuffGravity = 3.2f;
         }
 
         /// <summary>
@@ -305,6 +359,19 @@ namespace SFE.Game
             public static readonly float RidgeRadius = 17.5f, RidgeFrom = -28f, RidgeTo = 8f, RidgeBlockMin = 0.3f, RidgeBlockMax = 1.05f;
             /// <summary>Blöcke je Meter Rücken.</summary>
             public static readonly float RidgeDensity = 3.2f;
+
+            // ---------- Eisfläche ----------
+            /// <summary>
+            /// Angewehter Schnee auf dem Eis: Länge und Breite der Schneefahnen (längs des Windes) und größte Deckung. Nie ganz
+            /// deckend – Iglus und Schneehaufen (Light Sand) müssen sich weiter vom Boden abheben (ADR-29).
+            /// </summary>
+            public static readonly float IceSnowLength = 9f, IceSnowWidth = 2.6f, IceSnowCover = 0.7f;
+            /// <summary>Risse im Eis: mittlere Größe der Platten und halbe Breite der Risse in Metern.</summary>
+            public static readonly float CrackSpacing = 6f, CrackWidth = 0.09f;
+            /// <summary>Kantenlänge des Farbbilds in Bildpunkten (über 2 × <see cref="IceRadius"/>, also ≈ 9 cm je Punkt).</summary>
+            public static readonly int IceTexels = 1024;
+            /// <summary>Glanz von Schnee im Verhältnis zu blankem Eis.</summary>
+            public static readonly float SnowGloss = 0.2f;
 
             // ---------- Detail ----------
             /// <summary>

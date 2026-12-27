@@ -245,3 +245,19 @@ Meer), Gleis mit Prellbock vor dem Hub (das Gleis soll sichtbar in die Ferne fü
 und Splatmaps, schwer für WebGL, nicht über `Palette`/`ArtStyle` steuerbar), ein gemaltes Berg-Panorama im Himmel (fremde
 Textur, keine Tiefe, ADR-16/27), Fels als eigenes Teilmesh je Dreieck (harte Dreiecksstufen), Hub-Kamera flacher stellen,
 damit die Berge im Bild sind (ändert das Spielgefühl – Frage an Jona).
+
+## 2026-12-27 – Zwölf Techniken aus einem Reel
+
+**ADR-32 Fehlende Bildtechniken ergänzt, jede einzeln schaltbar.** Auftrag von Jona: Repo nach einem Instagram-Reel
+(holcdenis, Schnee-Rallye in three.js) überarbeiten, das zwölf Techniken nacheinander zuschaltet. Sechs hatte das Spiel seit
+ADR-27/28. Neu: (1) Eisfläche im Hub mit gemalten Schneefahnen, Rissen und Rauheitskarte (Oberfläche `IceField`,
+1024er-Bilder, beim Start gerechnet); (2) Schneeleuchten: weiche Lichtgrenze, für die feste Sonne in ein Leuchtbild des
+Geländes gerechnet; (3) `SnowParticles`: Flocken und aufgewirbelter Schnee als ein Mesh, ersetzt 90 Würfel in MG2;
+(4) Lichtschein um Laternen; (5) Farbstimmung über `SplitToning`. (4) und (5) nur in Szenen im Freien
+(`RenderLook.AddOutdoor`), weil Farben auf den Spielbrettern Daten sind. Tundra und Schneehaufen in MG2 bekommen die
+Schnee-Oberfläche. Schalter: `LookEffect`; die Stilprobe rendert `wirkung_0…5`. „Sparsam“ zeigt halb so viele Flocken.
+Geprüft: Kompilierung gegen die DLLs von Unity 6000.4.10f1, Eismuster als Python-Nachbildung angesehen. **Nicht geprüft:** Bild
+und Leistung in Unity – Stilprobe und Spieltest stehen aus, alle Stärken sind Startwerte.
+Verworfen: ebene Spiegelung (rendert die Szene zweimal und braucht einen eigenen Shader; aus 50° spiegelt Eis nur wenige Prozent),
+Bewegungsunschärfe über das ganze Bild (Spiel zum Lesen und Klicken aus ruhiger Kamera, kann Übelkeit auslösen), eigene
+Shader für Schnee (ADR-06/27: ohne eigene Shader), Unitys Partikelsystem (nicht in der Paketliste).

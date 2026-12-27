@@ -11,7 +11,7 @@ namespace SFE.Game
     /// weit im Inland (docs/02, Entscheidung Jona) – das Gleis zur Küste läuft durch einen Pass in die Ferne.
     ///
     /// Aufbau, von innen nach außen:
-    /// - <b>Eis</b> (eben, y = 0): trägt den begehbaren Hub und reicht bis über den Bildrand; sein Rand liegt unter dem Schnee.
+    /// - <b>Eis</b> (eben, y = 0, mit angewehtem Schnee und Rissen, <see cref="IceMaterial"/>): trägt den begehbaren Hub und reicht bis über den Bildrand; sein Rand liegt unter dem Schnee.
     /// - <b>Gelände</b> (ein Höhenfeld auf einem Polarnetz): liegt innen knapp unter dem Eis, steigt nach außen aus ihm
     ///   heraus – mit unregelmäßigem Rand und Dünen quer zum Wind, dann Felsbuckel und drei gestaffelte Bergketten ringsum.
     ///   Wo es steil ist, Fels (gemaltes Farbbild, <see cref="TerrainMaterial"/>). Nah = mit Schatten, fern = ohne.
@@ -31,7 +31,7 @@ namespace SFE.Game
             root.SetParent(parent, false);
             var ice = Prims.Mat(Palette.Ice, ArtStyle.Surface.Ice, 1);
             var terrain = LandGrid().Material;
-            Part(root, "Ice", IceMesh(), false, ice);
+            Part(root, "Ice", IceMesh(), false, IceMaterial());
             Part(root, "LandNear", LandMesh(true), true, terrain);
             Part(root, "LandFar", LandMesh(false), false, terrain);
             Part(root, "PressureRidge", RidgeMesh(), true, ice);
@@ -234,6 +234,7 @@ namespace SFE.Game
                 Split = radii.FindIndex(r => r >= L.NearRadius),
                 Material = TerrainMaterial(pos, nrm, rings, cols),
             };
+            ApplyEffects();
             return _grid;
         }
 
@@ -246,6 +247,8 @@ namespace SFE.Game
         {
             int w = TexelsFor(cols), h = TexelsFor(rings);
             var px = new Color[w * h];
+            var glow = new Color[w * h];
+            var toSun = Quaternion.Euler(ArtStyle.Shading.SunAngles) * Vector3.back;
             for (int ti = 0; ti < h; ti++)
                 for (int tj = 0; tj < w; tj++)
                 {
@@ -258,6 +261,7 @@ namespace SFE.Game
                     float mountains = Smooth(L.KnollRadius, L.KnollRadius + 4f, new Vector2(p.x, p.z).magnitude);
                     float rock = Smooth(L.RockSlope - L.RockBlend, L.RockSlope + L.RockBlend, slope + jitter) * mountains;
                     px[ti * w + tj] = Color.Lerp(Palette.Snow, Palette.Rock, rock);
+                    glow[ti * w + tj] = Color.Lerp(Color.clear, Color.white, Scatter(n, toSun) * (1f - rock));
                 }
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, true)
             {
@@ -266,6 +270,13 @@ namespace SFE.Game
             tex.SetPixels(px);
             tex.Apply(true, true);
             var m = Prims.Textured(tex, ArtStyle.Surface.Terrain);
+            var glowTex = new Texture2D(w, h, TextureFormat.RGBA32, true, true)
+            {
+                name = "TerrainGlow", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear,
+            };
+            glowTex.SetPixels(glow);
+            glowTex.Apply(true, true);
+            m.SetTexture("_EmissionMap", glowTex);
             // Die Grund-Normal-Map läge einmal über das ganze Netz gespannt und zöge Schlieren – flach stellen. Sie bleibt
             // gesetzt, damit der Shader-Schalter derselbe ist wie beim Wasser (Variante im Build vorhanden, ADR-28).
             m.SetFloat("_BumpScale", 0f);
@@ -344,8 +355,8 @@ namespace SFE.Game
                     t.Add(b); t.Add(c); t.Add(d);
                 }
             var uv = new Vector2[v.Count];
-            float tiles = ArtStyle.Surfaces.Ice.TilesPerMeter;
-            for (int i = 0; i < uv.Length; i++) uv[i] = new Vector2(v[i].x, v[i].z) * tiles;
+            // Einmal über die ganze Fläche: Farbbild und Rauheitskarte sind gemalt, die Körnung kachelt als zweite Lage.
+            for (int i = 0; i < uv.Length; i++) uv[i] = new Vector2(v[i].x, v[i].z) / (2f * L.IceRadius) + Vector2.one * 0.5f;
             var m = new Mesh();
             m.SetVertices(v);
             m.uv = uv;
@@ -356,6 +367,122 @@ namespace SFE.Game
             return m;
         });
 
+
+        private static Material _ice;
+        private static Texture2D _iceColor;
+
+        /// <summary>
+        /// Eisfläche: gemaltes Farbbild (Schneefahnen längs des Windes, zum Schneerand hin dichter, dazu feine Risse) und
+        /// Rauheitskarte aus demselben Muster – blankes Eis spiegelt den Himmel, Schnee bleibt stumpf (ADR-32).
+        /// </summary>
+        private static Material IceMaterial()
+        {
+            if (_ice != null && _iceColor != null) return _ice;
+            int n = L.IceTexels;
+            var color = new Color[n * n];
+            var gloss = new Color[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float px = ((x + 0.5f) / n - 0.5f) * 2f * L.IceRadius, pz = ((y + 0.5f) / n - 0.5f) * 2f * L.IceRadius;
+                    IceAt(px, pz, out float snow, out float crack);
+                    color[y * n + x] = Color.Lerp(Color.Lerp(Palette.IcePolished, Palette.IceCrack, crack), Palette.Snow, snow);
+                    // Rot = Metall (0), Alpha = Glanz
+                    gloss[y * n + x] = Palette.Alpha(Color.clear, Mathf.Lerp(1f - 0.5f * crack, L.SnowGloss, snow));
+                }
+            _iceColor = IceTexture("IceColor", color, false);
+            _ice = Prims.Textured(_iceColor, ArtStyle.Surface.IceField);
+            _ice.SetTexture("_MetallicGlossMap", IceTexture("IceGloss", gloss, true));
+            _ice.SetFloat("_BumpScale", 0f); // wie beim Gelände: nur die Körnung zählt
+            _ice.SetTextureScale("_DetailAlbedoMap", Vector2.one * (2f * L.IceRadius * ArtStyle.Surfaces.Ice.TilesPerMeter));
+            ApplyEffects();
+            return _ice;
+        }
+
+        private static Texture2D IceTexture(string name, Color[] px, bool linear)
+        {
+            var tex = new Texture2D(L.IceTexels, L.IceTexels, TextureFormat.RGBA32, true, linear)
+            {
+                name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 8,
+            };
+            tex.SetPixels(px);
+            tex.Apply(true, true);
+            return tex;
+        }
+
+        /// <summary>Was an diesem Punkt auf dem Eis liegt: Schnee (0…1) und Riss (0…1).</summary>
+        private static void IceAt(float x, float z, out float snow, out float crack)
+        {
+            float w = L.WindAzimuth * Mathf.Deg2Rad;
+            float u = x * Mathf.Sin(w) + z * Mathf.Cos(w), v = x * Mathf.Cos(w) - z * Mathf.Sin(w);
+            float r = Mathf.Sqrt(x * x + z * z);
+            float streaks = 0.65f * Noise(u / L.IceSnowLength, v / L.IceSnowWidth, 71) + 0.35f * Noise(u / (0.3f * L.IceSnowLength), v / (0.3f * L.IceSnowWidth), 72);
+            float fine = Noise(x / 0.45f, z / 0.45f, 73) - 0.5f; // ausgefranste Ränder
+            float toEdge = 0.35f * Smooth(0.6f * L.SnowEdge, L.SnowEdge, r);
+            snow = L.IceSnowCover * Smooth(0.42f, 0.66f, streaks + 0.12f * fine + toEdge);
+            // Risse sind Bruchkanten zwischen Platten: gerade, mit Knicken – und nur stellenweise offen, sonst sähe man ein Netz.
+            float open = Smooth(0.42f, 0.6f, Noise(x / (1.3f * L.CrackSpacing), z / (1.3f * L.CrackSpacing), 74));
+            crack = open * (1f - Smooth(0.3f * L.CrackWidth, L.CrackWidth, PlateEdge(x, z)));
+        }
+
+        /// <summary>Abstand (m) zur nächsten Kante zwischen zwei Eisplatten: Jede Platte gehört zum nächsten Punkt eines verstreuten Rasters.</summary>
+        private static float PlateEdge(float x, float z)
+        {
+            // leicht verbogen, damit die Kanten nicht mit dem Lineal gezogen wirken
+            float bend = 0.5f;
+            var p = new Vector2(x + bend * (Noise(x / 1.5f, z / 1.5f, 75) - 0.5f), z + bend * (Noise(x / 1.5f, z / 1.5f, 76) - 0.5f)) / L.CrackSpacing;
+            int cx = Mathf.FloorToInt(p.x), cz = Mathf.FloorToInt(p.y);
+            float d1 = float.MaxValue, d2 = float.MaxValue;
+            Vector2 q1 = p, q2 = p;
+            for (int i = -1; i <= 1; i++)
+                for (int j = -1; j <= 1; j++)
+                {
+                    var q = new Vector2(cx + i + Hash(cx + i, cz + j, 1), cz + j + Hash(cx + i, cz + j, 2));
+                    float d = (q - p).sqrMagnitude;
+                    if (d < d1) { d2 = d1; q2 = q1; d1 = d; q1 = q; }
+                    else if (d < d2) { d2 = d; q2 = q; }
+                }
+            return Vector2.Dot(0.5f * (q1 + q2) - p, (q2 - q1).normalized) * L.CrackSpacing;
+        }
+
+        /// <summary>Feste Zufallszahl 0…1 je Rasterzelle.</summary>
+        private static float Hash(int x, int z, int salt)
+        {
+            unchecked
+            {
+                uint h = (uint)(x * 374761393 + z * 668265263 + (salt + L.Seed) * 974634777);
+                h = (h ^ (h >> 13)) * 1274126177u;
+                return ((h ^ (h >> 16)) & 0xFFFF) / 65535f;
+            }
+        }
+
+        /// <summary>Eisfläche und Schneeleuchten nach den Schaltern in <see cref="RenderLook"/>; ohne sie wie vor ADR-32.</summary>
+        internal static void ApplyEffects()
+        {
+            if (_ice != null)
+            {
+                bool on = RenderLook.IsOn(LookEffect.IceField);
+                _ice.mainTexture = on ? _iceColor : null;
+                _ice.color = on ? Color.white : Palette.Ice;
+                _ice.SetFloat("_Smoothness", on ? ArtStyle.Surfaces.IceField.Smoothness : ArtStyle.Surfaces.Ice.Smoothness);
+                if (on) _ice.EnableKeyword("_METALLICSPECGLOSSMAP");
+                else _ice.DisableKeyword("_METALLICSPECGLOSSMAP");
+            }
+            if (_grid != null && _grid.Material != null)
+                _grid.Material.SetColor("_EmissionColor", RenderLook.IsOn(LookEffect.SnowGlow)
+                    ? Palette.SnowScatter * (ArtStyle.SnowGlow.Strength * ArtStyle.Shading.SunIntensity) : Color.clear);
+        }
+
+        /// <summary>
+        /// Licht, das im Schnee hinter die Lichtgrenze wandert (0…1, am stärksten genau an der Grenze): Beleuchtung mit
+        /// weichem Auslauf minus der normalen, die der Shader schon rechnet.
+        /// </summary>
+        private static float Scatter(Vector3 normal, Vector3 toSun)
+        {
+            float lit = Vector3.Dot(normal, toSun), wrap = ArtStyle.SnowGlow.Wrap;
+            float soft = Mathf.Max(0f, (lit + wrap) / (1f + wrap)) - Mathf.Max(0f, lit);
+            return Mathf.Clamp01(soft * (1f + wrap) / wrap);
+        }
 
         // ---------- Presseis ----------
 

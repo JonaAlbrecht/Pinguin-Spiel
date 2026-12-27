@@ -123,6 +123,9 @@ namespace SFE.Game.EditorTools
                     var tex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{VariantDir}/Normal_{spec.Normal.Value}.asset");
                     if (m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", tex);
                     if (spec.DetailTiling > 0f && m.HasProperty("_DetailNormalMap")) m.SetTexture("_DetailNormalMap", tex);
+                    // Rauheitskarte: Das echte Bild entsteht zur Laufzeit. Hier zählt nur, dass eines gesetzt ist – sonst
+                    // schaltet URP _METALLICSPECGLOSSMAP beim Prüfen wieder aus und die Variante fehlt im Build.
+                    if (spec.GlossMap && m.HasProperty("_MetallicGlossMap")) m.SetTexture("_MetallicGlossMap", tex);
                 }
                 EditorUtility.SetDirty(m);
             }
