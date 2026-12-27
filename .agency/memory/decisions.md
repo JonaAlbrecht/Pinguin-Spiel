@@ -295,3 +295,10 @@ Geometrie, Materialbilder, Lichtstreuung, Wolken, Partikel, Bewegungsunschärfe)
 Wolkenschatten als Lichtmaske der Sonne (die Kamera schaut nach unten und sieht den Himmel kaum), Rauchfahne `SmokeTrail` an Kalles
 Schlitten statt einer pulsierenden Kugel. Verworfen: räumliche Wolken (eigener Shader, teuer in WebGL, kaum im Bild), GPU-Partikel (WebGL 2
 hat keine Compute-Shader), Bewegungsunschärfe (Grund wie in ADR-32). **Nicht geprüft:** Bild und Leistung in Unity.
+
+**ADR-36 Sachliche Bedienelemente aus einer Hand.** Anlass: Jona möchte Knöpfe, Schieberegler usw. professionalisieren und hat aus zwei
+Entwürfen „sachlich“ gewählt. Alle Bedienelemente kommen jetzt aus `UIKit.Controls` mit festen Knopfarten (`ButtonLook`); runde Ecken,
+Rahmen, Schatten und Symbole rechnet `UiShapes` beim Start, die Farbe bleibt aus `Palette`. Lautstärke ist ein Schieberegler statt drei
+Stufen, Ja/Nein-Einstellungen sind Schalter, Ampeln und Sterne haben Symbole. Annahme: „sachlich“ gilt für alle Bedienelemente.
+Verworfen: spielerischer Entwurf (dicke, runde Knöpfe mit Kante), Symbolbilder oder Symbolschrift von außen (Lizenzprüfung, Größe),
+Umstieg auf UI Toolkit (docs/04 nennt es, gebaut ist uGUI; Umbau ohne Gewinn für Spielende). **Nicht geprüft:** Bild in Unity.

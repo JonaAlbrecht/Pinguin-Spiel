@@ -47,7 +47,7 @@ namespace SFE.Game
             var rt = UIKit.Rect(layer, hud.Root);
             UIKit.Fill(rt);
             rt.SetSiblingIndex(0);
-            var panel = UIKit.Panel(rt, Palette.PanelLight, "Board");
+            var panel = UIKit.Window(rt, "Board");
             UIKit.PlaceFixed(panel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -330), new Vector2(1500, 420));
             var title = UIKit.Label(panel.transform, data.Ui("pairTitle"), 30, Palette.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIKit.PlaceFixed(title.rectTransform, new Vector2(0, 1), new Vector2(430, -35), new Vector2(800, 44));
@@ -66,7 +66,7 @@ namespace SFE.Game
                 bool op = tint[c] == Color.clear;
                 if (!op)
                 {
-                    var box = UIKit.Panel(panel.transform, tint[c], "Head");
+                    var box = UIKit.Round(UIKit.Panel(panel.transform, tint[c], "Head"));
                     UIKit.PlaceFixed(box.rectTransform, new Vector2(0, 1), new Vector2(colX[c] + 40, -100), new Vector2(170, 56));
                 }
                 var t = UIKit.Label(panel.transform, heads0[c], c == 8 ? 22 : op ? 30 : 21, Palette.Text, TextAnchor.MiddleCenter, op ? FontStyle.Bold : FontStyle.Normal);
@@ -88,13 +88,13 @@ namespace SFE.Game
             UIKit.PlaceFixed(note.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -280), new Vector2(1420, 44));
 
             // Blick unter die Haube: die Formel hinter der Bild-Gleichung im eigenen Fenster (optional, docs/00)
-            var techBtn = UIKit.Button(panel.transform, data.Ui("techButton"), () => ShowFormula(root, lesson), Palette.ButtonQuiet, 20);
+            var techBtn = UIKit.Button(panel.transform, data.Ui("techButton"), () => ShowFormula(root, lesson), ButtonLook.Secondary, 20, Icon.Search);
             UIKit.PlaceFixed((RectTransform)techBtn.transform, new Vector2(0, 0), new Vector2(180, 38), new Vector2(300, 52));
             hud.TechOnly(techBtn.gameObject);
             hud.LockWhileBlocking(techBtn);
 
             bool go = false;
-            var next = UIKit.Button(panel.transform, data.Ui("pairNext"), () => go = true, Palette.Button, 26);
+            var next = UIKit.Button(panel.transform, data.Ui("pairNext"), () => go = true, ButtonLook.Primary, 26);
             UIKit.PlaceFixed((RectTransform)next.transform, new Vector2(1, 0), new Vector2(-190, 38), new Vector2(340, 60));
             // Solange jemand spricht, ist der Knopf ausgegraut – weiter geht es dann nur in der Sprechblase.
             hud.LockWhileBlocking(next);
@@ -204,7 +204,7 @@ namespace SFE.Game
             for (int r = 0; r < terms.Length; r++)
             {
                 float y = -570 - r * 62;
-                var chip = UIKit.Panel(page, terms[r].tint, "Chip");
+                var chip = UIKit.Round(UIKit.Panel(page, terms[r].tint, "Chip"));
                 UIKit.PlaceFixed(chip.rectTransform, new Vector2(0, 1), new Vector2(155, y), new Vector2(190, 50));
                 var label = UIKit.Label(chip.transform, data.Ui(terms[r].ui), 20, ink);
                 UIKit.Fill(label.rectTransform);

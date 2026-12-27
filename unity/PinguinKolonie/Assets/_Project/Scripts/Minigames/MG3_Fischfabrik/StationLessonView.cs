@@ -40,7 +40,7 @@ namespace SFE.Game
             var rt = UIKit.Rect(layer, hud.Root);
             UIKit.Fill(rt);
             rt.SetSiblingIndex(0);
-            var panel = UIKit.Panel(rt, Palette.PanelLight, "Board");
+            var panel = UIKit.Window(rt, "Board");
             UIKit.PlaceFixed(panel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -345), new Vector2(1500, 470));
             var title = UIKit.Label(panel.transform, data.Ui("mg3LessonTitle"), 30, Palette.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIKit.PlaceFixed(title.rectTransform, new Vector2(0, 1), new Vector2(440, -35), new Vector2(820, 44));
@@ -65,7 +65,7 @@ namespace SFE.Game
                 bool box = tint[c] != Color.clear;
                 if (box)
                 {
-                    var head = UIKit.Panel(panel.transform, Palette.Tint(tint[c], 0.45f), "Head");
+                    var head = UIKit.Round(UIKit.Panel(panel.transform, Palette.Tint(tint[c], 0.45f), "Head"));
                     UIKit.PlaceFixed(head.rectTransform, new Vector2(0, 1), new Vector2(colX[c], -100), new Vector2(colW[c], 56));
                 }
                 bool op = c == 3 || c == 5;
@@ -89,13 +89,13 @@ namespace SFE.Game
             var stack = UIKit.Label(panel.transform, "", 22, Palette.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.PlaceFixed(stack.rectTransform, new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(560, 50));
 
-            var techBtn = UIKit.Button(panel.transform, data.Ui("techButton"), () => ShowFormula(root, level), Palette.ButtonQuiet, 20);
+            var techBtn = UIKit.Button(panel.transform, data.Ui("techButton"), () => ShowFormula(root, level), ButtonLook.Secondary, 20, Icon.Search);
             UIKit.PlaceFixed((RectTransform)techBtn.transform, new Vector2(0, 0), new Vector2(180, 40), new Vector2(300, 52));
             hud.TechOnly(techBtn.gameObject);
             hud.LockWhileBlocking(techBtn);
 
             bool go = false;
-            var next = UIKit.Button(panel.transform, data.Ui("mg3LessonNext"), () => go = true, Palette.Button, 26);
+            var next = UIKit.Button(panel.transform, data.Ui("mg3LessonNext"), () => go = true, ButtonLook.Primary, 26);
             UIKit.PlaceFixed((RectTransform)next.transform, new Vector2(1, 0), new Vector2(-190, 40), new Vector2(340, 60));
             hud.LockWhileBlocking(next);
 

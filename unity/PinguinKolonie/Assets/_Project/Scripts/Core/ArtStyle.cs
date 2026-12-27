@@ -293,6 +293,21 @@ namespace SFE.Game
             public static readonly float LightLeft = 0.62f;
         }
 
+        /// <summary>Oberfläche (<see cref="UIKit"/>, ADR-36). Maße in Einheiten der Referenzauflösung 1920 × 1080.</summary>
+        public static class Ui
+        {
+            public const int ButtonRadius = 9, WindowRadius = 14, SmallRadius = 5;
+            /// <summary>Stärke des Rahmens um Knöpfe.</summary>
+            public const float Edge = 2f;
+            /// <summary>Höhe des farbigen Streifens über Fenstern.</summary>
+            public const float Stripe = 6f;
+            /// <summary>Größe der Symbole über der Schrift in Werkzeugleisten.</summary>
+            public const float ToolIcon = 40f;
+            /// <summary>Schatten unter Fenstern: Breite, Versatz nach unten, Stärke.</summary>
+            public const int ShadowSpread = 26;
+            public const float ShadowDrop = 7f, ShadowStrength = 0.38f;
+        }
+
         /// <summary>
         /// Gefieder (<see cref="Plumage"/>): 0 = glatt, 1 = jede Feder deutlich abgesetzt. Spieltest 27.12.2026: 1 war zu stark,
         /// die Federn sollen nur angedeutet sein.

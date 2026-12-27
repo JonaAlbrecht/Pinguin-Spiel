@@ -39,7 +39,7 @@ namespace SFE.Game
             var rt = UIKit.Rect(layer, hud.Root);
             UIKit.Fill(rt);
             rt.SetSiblingIndex(0);
-            var panel = UIKit.Panel(rt, Palette.PanelLight, "Board");
+            var panel = UIKit.Window(rt, "Board");
             UIKit.PlaceFixed(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 30), new Vector2(1600, 640));
             var title = UIKit.Label(panel.transform, data.Ui("mg2LessonTitle"), 30, Palette.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIKit.PlaceFixed(title.rectTransform, new Vector2(0, 1), new Vector2(480, -32), new Vector2(900, 44));
@@ -47,7 +47,7 @@ namespace SFE.Game
             UIKit.PlaceFixed(stepLabel.rectTransform, new Vector2(1, 1), new Vector2(-200, -32), new Vector2(360, 44));
 
             // ZWILLIS Bildschirm mit den fünf Kästchen
-            var screen = UIKit.Panel(panel.transform, Palette.ScreenFrame, "Screen");
+            var screen = UIKit.Round(UIKit.Panel(panel.transform, Palette.ScreenFrame, "Screen"));
             UIKit.PlaceFixed(screen.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -175), new Vector2(1440, 230));
             var phaseLabel = UIKit.Label(screen.transform, "", 22, Palette.Screen, TextAnchor.UpperLeft, FontStyle.Bold);
             UIKit.Place(phaseLabel.rectTransform, 0, 0, 1, 1, 24, 10, 24, 8);
@@ -61,7 +61,7 @@ namespace SFE.Game
             for (int i = 0; i < n; i++)
             {
                 float cx = x0 + i * Pitch;
-                var box = UIKit.Panel(screen.transform, Palette.Mg2CellBox, "Cell");
+                var box = UIKit.Round(UIKit.Panel(screen.transform, Palette.Mg2CellBox, "Cell"));
                 UIKit.PlaceFixed(box.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(cx, -10), new Vector2(Half * 2, 170));
                 var v = new CellView();
                 v.Value = UIKit.Label(box.transform, "", 30, Palette.TextLight, TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -86,7 +86,7 @@ namespace SFE.Game
                 bool op = c > 0 && tint[c] == Color.clear;
                 if (tint[c] != Color.clear)
                 {
-                    var hb = UIKit.Panel(panel.transform, tint[c], "Head");
+                    var hb = UIKit.Round(UIKit.Panel(panel.transform, tint[c], "Head"));
                     UIKit.PlaceFixed(hb.rectTransform, new Vector2(0, 1), new Vector2(tableX + colX[c], -320), new Vector2(170, 46));
                 }
                 var t = UIKit.Label(panel.transform, heads[c], op ? (c == 6 ? 22 : 30) : 21, Palette.Text, TextAnchor.MiddleCenter, op ? FontStyle.Bold : FontStyle.Normal);
@@ -109,13 +109,13 @@ namespace SFE.Game
             var note = UIKit.Label(panel.transform, "", 22, Palette.TextWarm, TextAnchor.MiddleLeft, FontStyle.Italic);
             UIKit.PlaceFixed(note.rectTransform, new Vector2(0, 1), new Vector2(780, -600), new Vector2(880, 40));
 
-            var techBtn = UIKit.Button(panel.transform, data.Ui("techButton"), () => ShowFormula(root, level), Palette.ButtonQuiet, 20);
+            var techBtn = UIKit.Button(panel.transform, data.Ui("techButton"), () => ShowFormula(root, level), ButtonLook.Secondary, 20, Icon.Search);
             UIKit.PlaceFixed((RectTransform)techBtn.transform, new Vector2(0, 0), new Vector2(170, 40), new Vector2(300, 48));
             hud.TechOnly(techBtn.gameObject);
             hud.LockWhileBlocking(techBtn);
 
             bool go = false;
-            var next = UIKit.Button(panel.transform, data.Ui("mg2LessonNext"), () => go = true, Palette.Button, 26);
+            var next = UIKit.Button(panel.transform, data.Ui("mg2LessonNext"), () => go = true, ButtonLook.Primary, 26);
             UIKit.PlaceFixed((RectTransform)next.transform, new Vector2(1, 0), new Vector2(-190, 40), new Vector2(340, 60));
             hud.LockWhileBlocking(next);
 

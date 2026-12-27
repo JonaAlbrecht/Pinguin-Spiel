@@ -17,7 +17,6 @@
   "settingOff": "aus",
   "settingVolume": "Lautstärke",
   "settingQuiet": "leise",
-  "settingMedium": "mittel",
   "settingLoud": "laut",
   "settingQuality": "Bildqualität",
   "settingQualityHigh": "hoch",
@@ -70,7 +69,6 @@
 
   "glossaryNew": "Neu im Notizbuch – {0}",
   "cardsTitle": "Was bestimmt, wie warm ein Iglu wird?",
-  "cardsChecked": "[x] {0}",
   "scaleTitle": "Ein Iglu als Waage",
   "scaleIn": "Wärme kommt rein",
   "scaleOut": "Wärme geht raus",

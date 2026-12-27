@@ -9,20 +9,21 @@ namespace SFE.Game
     /// </summary>
     public static class Settings
     {
-        /// <summary>Lautstärkestufen für leise / mittel / laut.</summary>
-        public static readonly float[] VolumeLevels = { 0.35f, 0.7f, 1f };
+        /// <summary>Stufen des Lautstärkereglers (10 % je Stufe).</summary>
+        public const int VolumeSteps = 10;
 
-        private static int _volume = VolumeLevels.Length - 1;
+        private static float _volume = 1f;
         private static bool _highQuality = true;
         private static bool _techButtons = true;
 
         /// <summary>Nach jeder Änderung – wer davon abhängt (Knöpfe „Blick unter die Haube“), richtet sich danach.</summary>
         public static event Action Changed;
 
-        public static int Volume
+        /// <summary>Lautstärke von 0 bis 1.</summary>
+        public static float Volume
         {
             get => _volume;
-            set { _volume = Mathf.Clamp(value, 0, VolumeLevels.Length - 1); AudioListener.volume = VolumeLevels[_volume]; Changed?.Invoke(); }
+            set { _volume = Mathf.Clamp01(value); AudioListener.volume = _volume; Changed?.Invoke(); }
         }
 
         public static bool HighQuality

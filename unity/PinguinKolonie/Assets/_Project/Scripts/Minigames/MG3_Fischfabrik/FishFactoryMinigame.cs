@@ -208,7 +208,7 @@ namespace SFE.Game
         private IEnumerator Cards()
         {
             var layer = NewUiLayer("MG3_Cards");
-            var panel = UIKit.Panel(layer, Palette.Panel, "CardPanel");
+            var panel = UIKit.Board(layer, Palette.Panel, "CardPanel");
             UIKit.PlaceFixed(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 60), new Vector2(1200, 560));
             var title = UIKit.Label(panel.transform, Data.Ui("mg3CardsTitle"), 34, Palette.TextLight, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Place(title.rectTransform, 0, 1, 1, 1, 20, -80, 20, 10);
@@ -218,18 +218,16 @@ namespace SFE.Game
             {
                 var c = (Dictionary<string, object>)cards[i];
                 int idx = i;
-                var b = UIKit.Button(panel.transform, c.Str("text"), null, Palette.ButtonAlt, 28);
-                var img = b.GetComponent<Image>();
+                var b = UIKit.Button(panel.transform, c.Str("text"), null, ButtonLook.Secondary, 28);
                 b.onClick.AddListener(() =>
                 {
                     selected[idx] = !selected[idx];
-                    img.color = selected[idx] ? Palette.Button : Palette.ButtonAlt;
-                    UIKit.SetButtonLabel(b, selected[idx] ? Data.Ui("cardsChecked", c.Str("text")) : c.Str("text"));
+                    UIKit.SetChecked(b, selected[idx]);
                     Sfx.Play(Sfx.Sound.Click);
                 });
                 Hud.LockWhileBlocking(b);
                 int col = i % 3, row = i / 3;
-                UIKit.PlaceFixed((RectTransform)b.transform, new Vector2(0.5f, 0.5f), new Vector2(-370 + col * 370, 70 - row * 170), new Vector2(340, 140));
+                UIKit.PlaceFixed((RectTransform)b.transform, new Vector2(0.5f, 0.5f), new Vector2(-370 + col * 370, 88 - row * 160), new Vector2(340, 140));
             }
             bool done = false;
             var finish = UIKit.Button(panel.transform, Data.Ui("finish"), () =>
@@ -265,22 +263,22 @@ namespace SFE.Game
             for (int i = 0; i < Tools.Length; i++)
             {
                 var tool = Tools[i];
-                var b = UIKit.Button(bar.transform, "", () => SelectTool(tool), Palette.ButtonAlt, 21);
-                UIKit.PlaceFixed((RectTransform)b.transform, new Vector2(0, 0.5f), new Vector2(88 + i * 152, 0), new Vector2(146, 96));
+                var b = UIKit.Button(bar.transform, "", () => SelectTool(tool), ButtonLook.Tool, 18, ToolIcon(tool), above: true);
+                UIKit.PlaceFixed((RectTransform)b.transform, new Vector2(0, 0.5f), new Vector2(88 + i * 152, 0), new Vector2(146, 112));
                 _toolButtons[tool] = b;
             }
-            var undo = UIKit.Button(bar.transform, Data.Ui("undo"), Undo, Palette.ButtonQuiet, 21);
-            UIKit.PlaceFixed((RectTransform)undo.transform, new Vector2(0, 0.5f), new Vector2(1300, 0), new Vector2(140, 80));
+            var undo = UIKit.Button(bar.transform, Data.Ui("undo"), Undo, ButtonLook.Tool, 19, Icon.Undo, above: true);
+            UIKit.PlaceFixed((RectTransform)undo.transform, new Vector2(0, 0.5f), new Vector2(1302, 0), new Vector2(140, 112));
             _budgetLabel = UIKit.Label(bar.transform, "", 22, Palette.TextLight, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.PlaceFixed(_budgetLabel.rectTransform, new Vector2(0, 0.5f), new Vector2(1475, 12), new Vector2(190, 70));
             _roundLabel = UIKit.Label(bar.transform, "", 18, Palette.TextLight);
             UIKit.PlaceFixed(_roundLabel.rectTransform, new Vector2(0, 0.5f), new Vector2(1475, -34), new Vector2(190, 28));
             _roundLabel.gameObject.SetActive(withRound);
-            _mainButton = UIKit.Button(bar.transform, mainLabel, () => onMain(), Palette.Button, 28);
+            _mainButton = UIKit.Button(bar.transform, mainLabel, () => onMain(), ButtonLook.Primary, 28);
             UIKit.PlaceFixed((RectTransform)_mainButton.transform, new Vector2(1, 0.5f), new Vector2(-170, 0), new Vector2(300, 100));
 
             // Lösungshilfe erst nach Runde 3 ohne Stern und nur auf Wunsch (wie MG1)
-            _exampleButton = UIKit.Button(layer, Data.Ui("mg3LoadExample"), LoadExample, Palette.ButtonSide, 24);
+            _exampleButton = UIKit.Button(layer, Data.Ui("mg3LoadExample"), LoadExample, ButtonLook.Side, 24);
             UIKit.PlaceFixed((RectTransform)_exampleButton.transform, new Vector2(0, 1), new Vector2(170, -200), new Vector2(300, 64));
             _exampleButton.gameObject.SetActive(false);
             Hud.LockWhileBlocking(_exampleButton);
@@ -288,6 +286,21 @@ namespace SFE.Game
             AddTechButton(layer);
             SelectTool(Tool.Sort);
             UpdateToolbar();
+        }
+
+        private static Icon ToolIcon(Tool t)
+        {
+            switch (t)
+            {
+                case Tool.Sort: return Icon.Sort;
+                case Tool.Fillet: return Icon.Fish;
+                case Tool.Pack: return Icon.Box;
+                case Tool.Regal: return Icon.Shelf;
+                case Tool.Belt: return Icon.Belt;
+                case Tool.Robot: return Icon.Robot;
+                case Tool.Move: return Icon.Move;
+                default: return Icon.Erase;
+            }
         }
 
         private static char SymbolFor(Tool t)
@@ -313,7 +326,7 @@ namespace SFE.Game
                 _moveHintShown = true;
                 Hud.Toast(Data.Ui("moveHint"), 4.5f);
             }
-            foreach (var kv in _toolButtons) kv.Value.GetComponent<Image>().color = kv.Key == t ? Palette.Button : Palette.ButtonAlt;
+            foreach (var kv in _toolButtons) UIKit.SetButtonLook(kv.Value, kv.Key == t ? ButtonLook.Selected : ButtonLook.Tool);
         }
 
         private void UpdateToolbar()
@@ -497,7 +510,7 @@ namespace SFE.Game
 
             // Supermarkt-Kasse: Kommen mehr, als die Kasse schafft, wächst die Schlange
             var layer = NewUiLayer("MG3_Rule");
-            var panel = UIKit.Panel(layer, Palette.PanelLight, "Rule");
+            var panel = UIKit.Window(layer, "Rule");
             UIKit.PlaceFixed(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 80), new Vector2(1100, 640));
             var title = UIKit.Label(panel.transform, Data.Ui("mg3RuleTitle"), 32, Palette.TextAccent, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Place(title.rectTransform, 0, 1, 1, 1, 20, -70, 20, 15);
@@ -519,17 +532,17 @@ namespace SFE.Game
                     if ((bool)o["correct"])
                     {
                         right = true;
-                        b.GetComponent<Image>().color = Palette.Good;
+                        UIKit.SetButtonLook(b, ButtonLook.Right);
                         foreach (var other in buttons) other.interactable = false;
                         Sfx.Play(Sfx.Sound.Success, 0.5f);
                     }
                     else
                     {
-                        b.GetComponent<Image>().color = Palette.ButtonOff;
+                        UIKit.SetButtonLook(b, ButtonLook.Wrong);
                         b.interactable = false;
                         Sfx.Play(Sfx.Sound.Wrong, 0.5f);
                     }
-                }, Palette.ButtonAlt, 26);
+                }, ButtonLook.Secondary, 26);
                 UIKit.PlaceFixed((RectTransform)b.transform, new Vector2(0.5f, 1f), new Vector2(0, -270 - i * 100), new Vector2(860, 84));
                 Hud.LockWhileBlocking(b);
                 buttons.Add(b);
@@ -607,7 +620,7 @@ namespace SFE.Game
             var status = StatusBar(layer);
             AddTechButton(layer);
             bool go = false;
-            var start = UIKit.Button(layer, Data.Ui("mg3RunStart"), () => go = true, Palette.Button, 34);
+            var start = UIKit.Button(layer, Data.Ui("mg3RunStart"), () => go = true, ButtonLook.Primary, 34, Icon.Play);
             UIKit.PlaceFixed((RectTransform)start.transform, new Vector2(0.5f, 0f), new Vector2(0, 90), new Vector2(380, 100));
             Hud.LockWhileBlocking(start);
             while (!go) yield return null;
@@ -631,7 +644,7 @@ namespace SFE.Game
 
         private Text StatusBar(RectTransform layer)
         {
-            var bar = UIKit.Panel(layer, Palette.PanelSoft, "Status");
+            var bar = UIKit.Board(layer, Palette.PanelSoft, "Status");
             UIKit.PlaceFixed(bar.rectTransform, new Vector2(0.5f, 1f), new Vector2(-120, -112), new Vector2(1150, 52));
             var t = UIKit.Label(bar.transform, "", 26, Palette.TextLight, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Fill(t.rectTransform);
@@ -655,7 +668,7 @@ namespace SFE.Game
         {
             var photo = FishFactoryState.HallPhoto;
             if (photo == null) return;
-            var frame = UIKit.Panel(layer, Palette.PanelLight, "HallPhoto");
+            var frame = UIKit.Window(layer, "HallPhoto", stripe: false);
             UIKit.PlaceFixed(frame.rectTransform, new Vector2(0f, 0.5f), new Vector2(230, 60), new Vector2(400, 330));
             var img = new GameObject("Image").AddComponent<RawImage>();
             UIKit.Rect(img.gameObject, frame.transform);
@@ -678,7 +691,7 @@ namespace SFE.Game
             AddTechButton(layer);
             var config = _layout.ToConfig(_level);
 
-            var captionBox = UIKit.Panel(layer, Palette.PanelLight, "DayCaption");
+            var captionBox = UIKit.Window(layer, "DayCaption", stripe: false);
             UIKit.PlaceFixed(captionBox.rectTransform, new Vector2(0.5f, 0f), new Vector2(-200, 215), new Vector2(980, 64));
             var caption = UIKit.Label(captionBox.transform, Data.Ui("mg3DayCaption", 1, _lastSim.Delivered, _lastSim.Spoiled), 26, Palette.Text,
                 TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -691,18 +704,18 @@ namespace SFE.Game
             {
                 if (busy) return;
                 StartCoroutine(AnotherDay());
-            }, Palette.ButtonAlt, 30);
+            }, ButtonLook.Secondary, 30);
             UIKit.PlaceFixed((RectTransform)another.transform, new Vector2(0.5f, 0f), new Vector2(-420, 100), new Vector2(340, 96));
             Hud.LockWhileBlocking(another);
             ten = UIKit.Button(layer, Data.Ui("mg3TenDays"), () =>
             {
                 if (busy) return;
                 StartCoroutine(TenDays());
-            }, Palette.Button, 30);
+            }, ButtonLook.Primary, 30);
             UIKit.PlaceFixed((RectTransform)ten.transform, new Vector2(0.5f, 0f), new Vector2(-30, 100), new Vector2(380, 96));
             Hud.LockWhileBlocking(ten);
             ten.gameObject.SetActive(false);
-            next = UIKit.Button(layer, Data.Ui("next"), () => cont = true, Palette.Button, 30);
+            next = UIKit.Button(layer, Data.Ui("next"), () => cont = true, ButtonLook.Primary, 30);
             UIKit.PlaceFixed((RectTransform)next.transform, new Vector2(0.5f, 0f), new Vector2(330, 100), new Vector2(260, 96));
             Hud.LockWhileBlocking(next);
             next.gameObject.SetActive(false);
@@ -886,12 +899,7 @@ namespace SFE.Game
                 var cmp = UIKit.Label(panel, CompareText(_previous, s, stars), 19, Palette.Text, TextAnchor.UpperLeft);
                 UIKit.PlaceFixed(cmp.rectTransform, new Vector2(0.5f, 0), new Vector2(0, 245), new Vector2(520, 56));
             }
-            for (int i = 0; i < 3; i++)
-            {
-                var star = UIKit.Panel(panel, i < stars ? Palette.Selected : Palette.StarOff, "Star");
-                UIKit.PlaceFixed(star.rectTransform, new Vector2(0.5f, 0), new Vector2(-90 + i * 90, 185), new Vector2(40, 40));
-                star.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
-            }
+            UIKit.Stars(panel, stars, 185, 54f);
             var starText = UIKit.Label(panel, Data.Ui("mg3Stars" + Mathf.Clamp(stars, 0, 3)), 21, Palette.Text);
             UIKit.PlaceFixed(starText.rectTransform, new Vector2(0.5f, 0), new Vector2(0, 135), new Vector2(540, 40));
             return panel;
@@ -915,12 +923,12 @@ namespace SFE.Game
         private void AddResultButtons(RectTransform panel, System.Action onNext, System.Action onFinish)
         {
             bool canFinish = _runBest >= 1 || _round >= _level.Rounds;
-            var nextB = UIKit.Button(panel, Data.Ui("buildOn"), () => { Destroy(panel.gameObject); onNext(); }, Palette.ButtonAlt, 26);
-            UIKit.PlaceFixed((RectTransform)nextB.transform, new Vector2(0.5f, 0), new Vector2(canFinish ? -140 : 0, 65), new Vector2(260, 80));
+            var nextB = UIKit.Button(panel, Data.Ui("buildOn"), () => { Destroy(panel.gameObject); onNext(); }, ButtonLook.Secondary, 26);
+            UIKit.PlaceFixed((RectTransform)nextB.transform, new Vector2(0.5f, 0), new Vector2(canFinish ? -132 : 0, 65), new Vector2(245, 80));
             Hud.LockWhileBlocking(nextB);
             if (!canFinish) return;
-            var fin = UIKit.Button(panel, Data.Ui("finish"), () => { Destroy(panel.gameObject); onFinish(); }, Palette.Button, 26);
-            UIKit.PlaceFixed((RectTransform)fin.transform, new Vector2(0.5f, 0), new Vector2(140, 65), new Vector2(260, 80));
+            var fin = UIKit.Button(panel, Data.Ui("finish"), () => { Destroy(panel.gameObject); onFinish(); }, ButtonLook.Primary, 26);
+            UIKit.PlaceFixed((RectTransform)fin.transform, new Vector2(0.5f, 0), new Vector2(132, 65), new Vector2(245, 80));
             Hud.LockWhileBlocking(fin);
         }
 
@@ -931,7 +939,7 @@ namespace SFE.Game
         {
             var old = layer.Find("Result");
             if (old != null) Destroy(old.gameObject);
-            var panel = UIKit.Panel(layer, Palette.PanelLight, "Result");
+            var panel = UIKit.Window(layer, "Result");
             UIKit.PlaceFixed(panel.rectTransform, new Vector2(1, 0.5f), new Vector2(-300, -70), new Vector2(560, 680));
             var t = UIKit.Label(panel.transform, title, 32, Palette.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Place(t.rectTransform, 0, 1, 1, 1, 10, -70, 10, 10);
@@ -941,11 +949,8 @@ namespace SFE.Game
         /// <summary>Ampel mit Farbe UND Zeichen (OK / ! / X), damit sie nicht nur über Farbe lesbar ist.</summary>
         private static void AddLight(RectTransform parent, int row, int level, string text)
         {
-            var color = level == 2 ? Palette.Good : level == 1 ? Palette.Warn : Palette.Bad;
-            var lamp = UIKit.Panel(parent, color, "Lamp");
+            var lamp = UIKit.Lamp(parent, level, 56);
             UIKit.PlaceFixed(lamp.rectTransform, new Vector2(0, 1), new Vector2(60, -115 - row * 66), new Vector2(56, 56));
-            var sym = UIKit.Label(lamp.transform, level == 2 ? "OK" : level == 1 ? "!" : "X", 26, Palette.TextLight, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.Fill(sym.rectTransform);
             var t = UIKit.Label(parent, text, 24, Palette.Text, TextAnchor.MiddleLeft);
             UIKit.PlaceFixed(t.rectTransform, new Vector2(0, 1), new Vector2(315, -115 - row * 66), new Vector2(450, 62));
         }
@@ -992,8 +997,8 @@ namespace SFE.Game
 
         private void AddTechButton(RectTransform layer)
         {
-            var techBtn = UIKit.Button(layer, Data.Ui("techButton"), ShowTech, Palette.ButtonQuiet, 22);
-            UIKit.PlaceFixed((RectTransform)techBtn.transform, new Vector2(1, 1), new Vector2(-170, -240), new Vector2(300, 56));
+            var techBtn = UIKit.Button(layer, Data.Ui("techButton"), ShowTech, ButtonLook.Secondary, 22, Icon.Search);
+            UIKit.PlaceFixed((RectTransform)techBtn.transform, new Vector2(1, 1), new Vector2(-165, -232), new Vector2(300, 56));
             Hud.LockWhileBlocking(techBtn);
             Hud.TechOnly(techBtn.gameObject);
         }

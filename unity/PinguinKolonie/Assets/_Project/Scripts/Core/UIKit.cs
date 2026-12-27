@@ -11,7 +11,7 @@ namespace SFE.Game
     /// Erzeugt die uGUI-Oberfläche per Code (kein Prefab, kein TextMeshPro-Import nötig).
     /// Referenzauflösung 1920 × 1080; skaliert auf Laptop und Tablet.
     /// </summary>
-    public static class UIKit
+    public static partial class UIKit
     {
         private static Font _font;
 
@@ -93,24 +93,6 @@ namespace SFE.Game
             t.raycastTarget = false;
             return t;
         }
-
-        public static Button Button(Transform parent, string label, Action onClick, Color? color = null, int fontSize = 30)
-        {
-            var img = Panel(parent, color ?? Palette.Button, "Button");
-            var b = img.gameObject.AddComponent<Button>();
-            b.targetGraphic = img;
-            var colors = b.colors;
-            colors.highlightedColor = Palette.ButtonHoverTint;
-            colors.pressedColor = Palette.ButtonPressTint;
-            colors.disabledColor = Palette.ButtonDisabledTint;
-            b.colors = colors;
-            var t = Label(img.transform, label, fontSize, Palette.TextLight, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Place(t.rectTransform, 0, 0, 1, 1, 12, 6, 12, 6);
-            if (onClick != null) b.onClick.AddListener(() => onClick());
-            return b;
-        }
-
-        public static void SetButtonLabel(Button b, string label) => b.GetComponentInChildren<Text>().text = label;
 
         private static readonly Dictionary<string, Texture2D> _formulas = new Dictionary<string, Texture2D>();
 

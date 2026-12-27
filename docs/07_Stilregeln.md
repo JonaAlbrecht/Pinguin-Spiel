@@ -35,7 +35,7 @@ dass keine Farbe an der Palette vorbeigeht.
    | `wirkung_0_ohne.png` … `wirkung_7_….png` | derselbe Blick ohne die Bildwirkungen aus ADR-32 und ADR-35, dann kommt je Bild eine dazu – trägt jede etwas bei, stört keine? |
    | `laterne.png` | Laterne und Iglu nah von der Seite |
    | `laterne_brett.png` | dieselben Bausteine so wie auf dem Spielbrett in der Rechentafel (50°, 6,5 m, Feldabstand 1 m) – Laterne von oben erkennbar? |
-   | `oberflaeche.png` | Titel, Knöpfe, Fenster, Sprechernamen, Ampeln, Wärmeskala, Siemens-Primärfarben – beschriftet mit den Namen in `Palette.cs` |
+   | `oberflaeche.png` | Titel, alle Knopfarten (`ButtonLook`), alle Symbole (`Icon`), Schalter, Schieberegler, Auswahl, Fenster, Sprechernamen, Ampeln, Wärmeskala, Siemens-Primärfarben – beschriftet mit den Namen in `Palette.cs` |
 
 ## 1. Farben (`Palette.cs`)
 
@@ -196,6 +196,24 @@ gerechneten Oberflächen: `ArtStyle.Surfaces.Scans = false`. Schnee bleibt hell 
 ### Wolkenschatten und Rauch (ADR-35)
 
 `ArtStyle.Clouds` und `ArtStyle.Smoke`, Schalter `LookEffect.CloudShadows` und `LookEffect.Smoke`. Wolkenschatten nur in Szenen im Freien.
+
+### Bedienelemente (ADR-36)
+
+Alle Knöpfe, Fenster, Schalter, Regler, Ampeln und Sterne kommen aus `UIKit` (`UIKit.Controls.cs`), Formen und Symbole rechnet
+`UiShapes`, Maße stehen in `ArtStyle.Ui`, Farben je Knopfart in `Palette.ButtonColors`. Keine Bilddateien, keine zusätzliche Schrift.
+
+| Knopfart (`ButtonLook`) | Wofür |
+|---|---|
+| `Primary` | der eine Hauptschritt auf dem Bildschirm (Simulieren, Weiter, Fertig) |
+| `Secondary` | alles andere auf Fenstern und Tafeln |
+| `Side` | Nebenwege am Bildrand (Notizbuch, Beispiel laden) |
+| `Tool` / `Selected` | Werkzeugleiste, das aktive Werkzeug |
+| `Option` | Feld in einer Auswahl |
+| `Right` / `Wrong` | Auflösung nach einer Antwort |
+
+- Bedeutung nie nur über Farbe: Haken, Ausrufezeichen und Kreuz stehen immer dabei.
+- Gesperrt heißt blass mit grauer Schrift, nicht nur halb durchsichtig.
+- Fenster (`UIKit.Window`) sind hell mit Petrol-Streifen und Schatten, Tafeln (`UIKit.Board`) dunkel.
 
 ## 5. Proportionen (`ArtStyle.Proportion`)
 

@@ -322,15 +322,21 @@ namespace SFE.Game.EditorTools
                 0, 0, 1, 1, 48, 0, 48, 30);
             UIKit.Place(UIKit.Label(title.transform, nameof(Palette.TitleSub), 32, Palette.TitleSub, TextAnchor.UpperLeft).rectTransform,
                 0, 0, 1, 1, 48, 0, 48, 105);
-            var buttons = new[]
-            {
-                (nameof(Palette.Button), Palette.Button), (nameof(Palette.ButtonAlt), Palette.ButtonAlt),
-                (nameof(Palette.ButtonQuiet), Palette.ButtonQuiet), (nameof(Palette.ButtonSide), Palette.ButtonSide),
-                (nameof(Palette.ButtonOff), Palette.ButtonOff),
-            };
-            for (int i = 0; i < buttons.Length; i++)
-                UIKit.PlaceFixed(UIKit.Button(title.transform, buttons[i].Item1, null, buttons[i].Item2, 26).GetComponent<RectTransform>(),
-                    new Vector2(0, 0), new Vector2(170 + i * 330, 130), new Vector2(300, 70));
+            var looks = (ButtonLook[])System.Enum.GetValues(typeof(ButtonLook));
+            for (int i = 0; i < looks.Length; i++)
+                UIKit.PlaceFixed((RectTransform)UIKit.Button(title.transform, looks[i].ToString(), null, looks[i], 24,
+                        looks[i] == ButtonLook.Primary ? Icon.Play : looks[i] == ButtonLook.Side ? Icon.Book : Icon.None).transform,
+                    new Vector2(0, 0), new Vector2(150 + i * 230, 190), new Vector2(215, 70));
+            // Alle Symbole, dazu Schalter, Schieberegler und Auswahl
+            var icons = (Icon[])System.Enum.GetValues(typeof(Icon));
+            for (int i = 1; i < icons.Length; i++)
+                UIKit.PlaceFixed((RectTransform)UIKit.Button(title.transform, "", null, ButtonLook.Tool, 36, icons[i]).transform,
+                    new Vector2(0, 0), new Vector2(76 + (i - 1) * 88, 80), new Vector2(78, 78));
+            bool on = true;
+            int picked = 0;
+            UIKit.PlaceFixed(UIKit.Switch(title.transform, () => on, v => on = v), new Vector2(0, 1), new Vector2(900, -80), new Vector2(92, 48));
+            UIKit.PlaceFixed((RectTransform)UIKit.Slider(title.transform, 0.6f, 10, v => { }).transform, new Vector2(0, 1), new Vector2(1120, -80), new Vector2(260, 44));
+            UIKit.PlaceFixed(UIKit.Choice(title.transform, new[] { "A", "B" }, 100, () => picked, v => picked = v), new Vector2(0, 1), new Vector2(960, -160), new Vector2(208, 56));
             var primaries = new[]
             {
                 Palette.Siemens.Petrol, Palette.Siemens.LightPetrol, Palette.Siemens.BoldGreen, Palette.Siemens.SoftGreen,
@@ -340,7 +346,7 @@ namespace SFE.Game.EditorTools
                 UIKit.PlaceFixed(UIKit.Panel(title.transform, primaries[i], "Primary").rectTransform,
                     new Vector2(1, 1), new Vector2(-560 + i * 70, -80), new Vector2(62, 62));
 
-            var dialog = UIKit.Panel(root, Palette.PanelLight, nameof(Palette.PanelLight));
+            var dialog = UIKit.Window(root, nameof(Palette.PanelLight));
             UIKit.Place(dialog.rectTransform, 0.03f, 0.06f, 0.47f, 0.55f);
             var data = GameData.Load();
             int row = 0;
@@ -354,15 +360,10 @@ namespace SFE.Game.EditorTools
             UIKit.Place(UIKit.Label(dialog.transform, nameof(Palette.Text), 30, Palette.Text, TextAnchor.LowerLeft).rectTransform, 0, 0, 0.5f, 1, 30, 20, 0, 0);
             UIKit.Place(UIKit.Label(dialog.transform, nameof(Palette.TextMuted), 26, Palette.TextMuted, TextAnchor.LowerRight).rectTransform, 0.5f, 0, 1, 1, 0, 20, 30, 0);
 
-            var panel = UIKit.Panel(root, Palette.Panel, nameof(Palette.Panel));
+            var panel = UIKit.Board(root, Palette.Panel, nameof(Palette.Panel));
             UIKit.Place(panel.rectTransform, 0.53f, 0.30f, 0.97f, 0.55f);
-            var lamps = new[] { (Palette.Good, "OK"), (Palette.Warn, "!"), (Palette.Bad, "X") };
-            for (int i = 0; i < lamps.Length; i++)
-            {
-                var lamp = UIKit.Panel(panel.transform, lamps[i].Item1, "Lamp");
-                UIKit.PlaceFixed(lamp.rectTransform, new Vector2(0, 0.5f), new Vector2(70 + i * 110, 0), new Vector2(80, 80));
-                UIKit.Fill(UIKit.Label(lamp.transform, lamps[i].Item2, 30, Palette.TextLight, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform);
-            }
+            for (int i = 0; i < 3; i++)
+                UIKit.PlaceFixed(UIKit.Lamp(panel.transform, 2 - i, 80).rectTransform, new Vector2(0, 0.5f), new Vector2(70 + i * 110, 0), new Vector2(80, 80));
             var sel = UIKit.Panel(panel.transform, Palette.Selected, nameof(Palette.Selected));
             UIKit.PlaceFixed(sel.rectTransform, new Vector2(0, 0.5f), new Vector2(400, 0), new Vector2(80, 80));
             UIKit.Place(UIKit.Label(panel.transform, nameof(Palette.TextTechLight), 26, Palette.TextTechLight, TextAnchor.MiddleRight).rectTransform,

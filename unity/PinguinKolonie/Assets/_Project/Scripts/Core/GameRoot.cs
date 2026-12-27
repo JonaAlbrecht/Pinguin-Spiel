@@ -175,7 +175,7 @@ namespace SFE.Game
             var note = UIKit.Label(rt, Data.Ui("titleNote"), 26, Palette.TitleNote, TextAnchor.MiddleCenter);
             UIKit.PlaceFixed(note.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -170), new Vector2(1500, 100));
             bool go = false;
-            var start = UIKit.Button(rt, Data.Ui("startGame"), () => go = true, Palette.Button, 40);
+            var start = UIKit.Button(rt, Data.Ui("startGame"), () => go = true, ButtonLook.Primary, 40, Icon.Play);
             UIKit.PlaceFixed((RectTransform)start.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(420, 110));
             while (!go) yield return null;
             Sfx.Play(Sfx.Sound.Click);
@@ -190,13 +190,13 @@ namespace SFE.Game
             var rt = UIKit.Rect(layer, Hud.Root);
             UIKit.Fill(rt);
             rt.SetSiblingIndex(0);
-            var panel = UIKit.Panel(rt, Palette.PanelLight, "Panel");
+            var panel = UIKit.Window(rt, "Panel");
             UIKit.PlaceFixed(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(1200, 800));
             var title = UIKit.Label(panel.transform, Data.Ui("endTitle", State.MapCards, GameState.MapCardsTotal), 40, Palette.Text,
                 TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Place(title.rectTransform, 0, 1, 1, 1, 20, -90, 20, 20);
 
-            var card = UIKit.Panel(panel.transform, Palette.Card, "Card");
+            var card = UIKit.Round(UIKit.Panel(panel.transform, Palette.Card, "Card"));
             UIKit.Place(card.rectTransform, 0, 1, 1, 1, 40, -350, 40, 110);
             var cardText = UIKit.Label(card.transform,
                 Data.Ui("endSummary", Mathf.Max(0, State.Mg1BestStars), Mathf.Max(0, Mg2Progress.Of(State).BestStars),
@@ -213,10 +213,10 @@ namespace SFE.Game
             for (int i = 0; i < 3; i++)
             {
                 int choice = i + 1;
-                var again = UIKit.Button(panel.transform, Data.Ui(replayKeys[i]), () => answer = choice, Palette.ButtonAlt, 24);
+                var again = UIKit.Button(panel.transform, Data.Ui(replayKeys[i]), () => answer = choice, ButtonLook.Secondary, 24);
                 UIKit.PlaceFixed((RectTransform)again.transform, new Vector2(0.5f, 0), new Vector2(-370 + i * 370, 175), new Vector2(340, 80));
             }
-            var done = UIKit.Button(panel.transform, Data.Ui("endDone"), () => answer = 0, Palette.Button, 28);
+            var done = UIKit.Button(panel.transform, Data.Ui("endDone"), () => answer = 0, ButtonLook.Primary, 28);
             UIKit.PlaceFixed((RectTransform)done.transform, new Vector2(0.5f, 0), new Vector2(0, 70), new Vector2(420, 90));
             while (answer == null) yield return null;
             Destroy(layer);

@@ -58,7 +58,7 @@ namespace SFE.Game
 
             // Übersetzungstabelle zwischen den Bildern
             var table = card.Arr("translation");
-            var tablePanel = UIKit.Panel(rt, Palette.PanelLight, "Translation");
+            var tablePanel = UIKit.Window(rt, "Translation");
             UIKit.PlaceFixed(tablePanel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(560, 400));
             var th1 = UIKit.Label(tablePanel.transform, TableHead(card, "tableGame", ui.Ui("transferTableGame")), 24, Palette.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIKit.PlaceFixed(th1.rectTransform, new Vector2(0, 1), new Vector2(145, -30), new Vector2(260, 40));
@@ -84,14 +84,14 @@ namespace SFE.Game
                 Palette.TextMuted, TextAnchor.UpperLeft, FontStyle.Italic);
             UIKit.Place(honesty.rectTransform, 0.5f, 0, 1, 0, 20, 135, 80, -198);
 
-            var take = UIKit.Panel(rt, Palette.Card, "Takeaway");
+            var take = UIKit.Round(UIKit.Panel(rt, Palette.Card, "Takeaway"));
             UIKit.Place(take.rectTransform, 0, 0, 1, 0, 60, 30, 420, -125);
             var takeText = UIKit.Label(take.transform, ui.Ui("transferTakeaway", GameData.Loc(card["takeaway"])), 26,
                 Palette.TextAccentDark, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIKit.Place(takeText.rectTransform, 0, 0, 1, 1, 20, 6, 20, 6);
 
             bool done = false;
-            var next = UIKit.Button(rt, ui.Ui("next"), () => done = true, Palette.Button, 32);
+            var next = UIKit.Button(rt, ui.Ui("next"), () => done = true, ButtonLook.Primary, 32);
             UIKit.PlaceFixed((RectTransform)next.transform, new Vector2(1, 0), new Vector2(-200, 75), new Vector2(300, 90));
 
             yield return root.Hud.FadeIn();
@@ -116,7 +116,7 @@ namespace SFE.Game
                 var question = (Dictionary<string, object>)q;
                 var layer = UIKit.Panel(parent, Palette.Dim, "Recall");
                 UIKit.Fill(layer.rectTransform);
-                var page = UIKit.Panel(layer.transform, Palette.PanelLight, "Page");
+                var page = UIKit.Window(layer.transform, "Page");
                 UIKit.PlaceFixed(page.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100, 700));
                 var title = UIKit.Label(page.transform, ui.Ui("recallTitle"), 30, Palette.TextAccent, TextAnchor.MiddleCenter, FontStyle.Bold);
                 UIKit.Place(title.rectTransform, 0, 1, 1, 1, 20, -70, 20, 15);
@@ -139,17 +139,17 @@ namespace SFE.Game
                         if ((bool)o["correct"])
                         {
                             foreach (var other in buttons) other.interactable = false;
-                            b.GetComponent<Image>().color = Palette.Good;
+                            UIKit.SetButtonLook(b, ButtonLook.Right);
                             Sfx.Play(Sfx.Sound.Success, 0.5f);
                             right = true;
                         }
                         else
                         {
-                            b.GetComponent<Image>().color = Palette.ButtonOff;
+                            UIKit.SetButtonLook(b, ButtonLook.Wrong);
                             b.interactable = false;
                             Sfx.Play(Sfx.Sound.Wrong, 0.5f);
                         }
-                    }, Palette.ButtonAlt, 26);
+                    }, ButtonLook.Secondary, 26);
                     UIKit.PlaceFixed((RectTransform)b.transform, new Vector2(0.5f, 1f), new Vector2(0, -260 - i * 105), new Vector2(900, 90));
                     buttons.Add(b);
                 }
@@ -168,7 +168,7 @@ namespace SFE.Game
 
         private static void ImageBox(RectTransform parent, Vector2 anchor, Texture tex, string caption)
         {
-            var frame = UIKit.Panel(parent, Palette.PanelLight, "Frame");
+            var frame = UIKit.Window(parent, "Frame", stripe: false);
             UIKit.PlaceFixed(frame.rectTransform, anchor, new Vector2(anchor.x < 0.5f ? -60 : 60, 40), new Vector2(400, 400));
             var img = new GameObject("Image").AddComponent<RawImage>();
             UIKit.Rect(img.gameObject, frame.transform);

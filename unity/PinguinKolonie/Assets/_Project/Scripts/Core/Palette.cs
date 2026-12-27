@@ -195,17 +195,57 @@ namespace SFE.Game
         public static readonly Color TitleSub = Siemens.BoldBlue;
         public static readonly Color TitleNote = Siemens.DeepBlue20;
 
-        public static readonly Color Button = Siemens.Petrol;
-        public static readonly Color ButtonAlt = Siemens.DeepBlue60;
-        /// <summary>Zurückhaltende Knöpfe (Rückgängig, Hilfe, Waagschalen).</summary>
-        public static readonly Color ButtonQuiet = Siemens.DeepBlue70;
-        /// <summary>Notizbuch und Beispiel-Siedlung: eigene Farbe, damit sie sich von den Spielknöpfen abheben.</summary>
-        public static readonly Color ButtonSide = Siemens.DarkGreen;
-        public static readonly Color ButtonOff = Siemens.DeepBlue40;
-        // Tönungen, mit denen Unity Knöpfe beim Zeigen/Drücken/Sperren multipliziert (keine eigenen Farben)
-        public static readonly Color ButtonHoverTint = Color.white;
-        public static readonly Color ButtonPressTint = Siemens.DeepBlue20;
-        public static readonly Color ButtonDisabledTint = Alpha(Siemens.DeepBlue40, 0.5f);
+        /// <summary>Weicher Schatten unter Fenstern.</summary>
+        public static readonly Color UiShadow = Siemens.DeepBlue;
+        public static readonly Color WindowStripe = Siemens.Petrol;
+
+        /// <summary>Farben eines Knopfs: Fläche, Rahmen, Schrift und Symbol, dazu die Fläche beim Zeigen und Drücken.</summary>
+        public readonly struct ButtonStyle
+        {
+            public readonly Color Fill, Edge, Ink, Hover, Press;
+
+            public ButtonStyle(Color fill, Color edge, Color ink, Color hover, Color press)
+            {
+                Fill = fill;
+                Edge = edge;
+                Ink = ink;
+                Hover = hover;
+                Press = press;
+            }
+        }
+
+        /// <summary>Knopffarben je Rolle (ADR-36): Nur der Hauptknopf ist gefüllt, damit man sieht, wo es weitergeht.</summary>
+        public static ButtonStyle ButtonColors(ButtonLook look)
+        {
+            switch (look)
+            {
+                case ButtonLook.Primary:
+                    return new ButtonStyle(Siemens.Petrol, Siemens.Petrol, Siemens.LightSand, Siemens.DarkGreen, Shade(Siemens.DarkGreen, 0.35f));
+                case ButtonLook.Side:
+                    return new ButtonStyle(Siemens.LightSand, Siemens.DarkGreen, Siemens.DarkGreen, Tint(Siemens.Petrol, 0.14f), Tint(Siemens.Petrol, 0.30f));
+                case ButtonLook.Tool:
+                    return new ButtonStyle(Siemens.DeepBlue85, Siemens.DeepBlue60, Siemens.LightSand, Siemens.DeepBlue70, Siemens.DeepBlue60);
+                case ButtonLook.Selected:
+                    return new ButtonStyle(Siemens.Petrol, Siemens.BoldBlue, Siemens.LightSand, Siemens.DarkGreen, Shade(Siemens.DarkGreen, 0.35f));
+                case ButtonLook.Option:
+                    return new ButtonStyle(Alpha(Siemens.LightSand, 0f), Color.clear, Siemens.DeepBlue, Siemens.DeepBlue10, Siemens.DeepBlue20);
+                case ButtonLook.Right:
+                    return new ButtonStyle(Good, Good, Siemens.DeepBlue, Good, Good);
+                case ButtonLook.Wrong:
+                    return ButtonBlocked;
+                default:
+                    return new ButtonStyle(Siemens.LightSand, Siemens.DeepBlue50, Siemens.DeepBlue, Siemens.DeepBlue10, Siemens.DeepBlue20);
+            }
+        }
+
+        /// <summary>Gesperrt: blass, aber lesbar.</summary>
+        public static readonly ButtonStyle ButtonBlocked =
+            new ButtonStyle(Siemens.DeepBlue10, Siemens.DeepBlue20, Siemens.DeepBlue60, Siemens.DeepBlue10, Siemens.DeepBlue10);
+
+        // Schalter und Schieberegler
+        public static readonly Color ControlOn = Siemens.Petrol;
+        public static readonly Color ControlOff = Siemens.DeepBlue50;
+        public static readonly Color ControlKnob = Siemens.LightSand;
 
         public static readonly Color Text = Siemens.DeepBlue;
         public static readonly Color TextLight = Siemens.LightSand;
@@ -216,8 +256,10 @@ namespace SFE.Game
         public static readonly Color TextTech = Siemens.DarkBlue;
         public static readonly Color TextTechLight = Siemens.BoldBlue;
         public static readonly Color TextWarm = Siemens.DarkOrange;
-        public static readonly Color PhaseDone = Alpha(Siemens.SoftGreen, 0.9f);
-        public static readonly Color PhaseTodo = Alpha(Siemens.LightSand, 0.45f);
+        public static readonly Color PhaseDone = Siemens.SoftGreen;
+        public static readonly Color PhaseTodo = Siemens.DeepBlue30;
+        /// <summary>Kreis und Linie der Schritte, die noch kommen.</summary>
+        public static readonly Color PhaseDot = Siemens.DeepBlue70;
         public static readonly Color StarOff = Siemens.DeepBlue20;
         public static readonly Color ScaleBeam = Siemens.DeepBlue20;
 
