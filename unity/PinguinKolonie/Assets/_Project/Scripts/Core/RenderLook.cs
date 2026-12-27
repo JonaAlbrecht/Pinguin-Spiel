@@ -139,6 +139,7 @@ namespace SFE.Game
             UpdateHazes(cam, outdoor && IsOn(LookEffect.LanternHaze));
             SnowParticles.TickAll(cam, focus);
             SmokeTrail.TickAll(cam);
+            Puffs.TickAll(cam);
             float t = Time.time;
             UpdateClouds(outdoor && IsOn(LookEffect.CloudShadows), t);
             for (int i = Flowing.Count - 1; i >= 0; i--)

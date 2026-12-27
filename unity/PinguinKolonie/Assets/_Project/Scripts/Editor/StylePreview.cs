@@ -179,6 +179,7 @@ namespace SFE.Game.EditorTools
                 Shoot(cam, lanternScene, new Vector3(0, 0, 1.1f), 6.5f, 50f, 0f, Path.Combine(dir, "laterne_brett.png"));
 
                 ShootMotion(cam, world, dir);
+                ShootPuffs(cam, world, dir);
                 ShootBackdrops(cam, world, dir);
                 ShootUi(cam, world, Path.Combine(dir, "oberflaeche.png"));
                 ShootPortraits(cam, Path.Combine(dir, "portraets.png"));
@@ -231,6 +232,36 @@ namespace SFE.Game.EditorTools
                 m.GetComponent<FactoryMachine>().Pose(1.13f);
             }
             Shoot(cam, run, new Vector3(0, 0.3f, 0), 6.5f, 30f, 0f, Path.Combine(dir, "betrieb.png"));
+        }
+
+        /// <summary>
+        /// Wölkchen (ADR-42) in drei Augenblicken von links nach rechts: hinten ein schmelzendes Iglu, in der Mitte ein gerade
+        /// aufgestelltes, vorn eine bremsende Robo-Robbe.
+        /// </summary>
+        private static void ShootPuffs(Camera cam, Transform world, string dir)
+        {
+            var g = Group(world, "Effekte");
+            Ground(g);
+            var puffs = Puffs.In(g);
+            for (int i = 0; i < 3; i++)
+            {
+                float x = (i - 1) * 2f, melted = 0.25f + 0.3f * i;
+                var melting = Prims.Igloo(g).transform;
+                melting.localPosition = new Vector3(x, 0, 1.6f);
+                melting.localScale = new Vector3(1f + 0.25f * melted, 1f - melted, 1f + 0.25f * melted);
+                for (float age = 0f; age < 0.9f * melted; age += ArtStyle.Puff.SteamEvery) puffs.Steam(melting.position, 1f, age);
+
+                var placed = Prims.Igloo(g).transform;
+                placed.localPosition = new Vector3(x, 0, 0);
+                puffs.Snow(placed.position, 1f, 0.06f + 0.14f * i);
+
+                var home = g.position + new Vector3(x - 0.8f, 0, -1.5f);
+                var way = new Vector3(1.4f, 0, 0);
+                var seal = FishFactoryPieces.Create(FactoryLayout.Robot, g).GetComponent<RoboSealMotion>();
+                seal.Pose(home, home + way, 0.26f + 0.02f * i, true);
+                puffs.Brake(seal.transform.position, way.normalized, 0.06f + 0.14f * i);
+            }
+            Shoot(cam, g, new Vector3(0, 0.4f, 0), 6f, 30f, 0f, Path.Combine(dir, "effekte.png"));
         }
 
         /// <summary>Hintergründe (ADR-39) aus den Kameras des Spiels: Labor, Halle, Tundra.</summary>

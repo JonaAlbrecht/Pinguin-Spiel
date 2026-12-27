@@ -47,6 +47,7 @@ namespace SFE.Game
                 if (kalle[i] == now[i]) continue;
                 now[i] = kalle[i];
                 board.Show(now);
+                board.PuffAt(i);
                 Sfx.Play(Sfx.Sound.Plop, 0.6f);
                 yield return new WaitForSeconds(0.35f);
             }

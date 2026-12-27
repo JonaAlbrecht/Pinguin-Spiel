@@ -42,11 +42,14 @@ namespace SFE.Game
         private const float TalkRange = 1.8f;
         /// <summary>So nah kommt Pip einer Figur höchstens – kein Durchlaufen.</summary>
         private const float NpcRadius = 0.75f;
+        /// <summary>So nah geht Pip nach einem Klick auf eine Figur heran.</summary>
+        private const float TalkStop = 1.25f;
         private TextMesh _talkPrompt;
 
         private GameRoot _root;
         private GameObject _pip;
-        private Vector3 _target;
+        /// <summary>Restlicher Weg zum angeklickten Ziel (<see cref="HubPath"/>); leer = Pip steht.</summary>
+        private readonly List<Vector3> _path = new List<Vector3>();
         private Npc _pendingNpc;
         private readonly Dictionary<string, Npc> _npcs = new Dictionary<string, Npc>();
         private GameObject _settlement;
@@ -107,7 +110,6 @@ namespace SFE.Game
             _pip = Prims.Penguin(t, "Pip", Prims.Look.Pip, 1.25f);
             _pip.transform.localPosition = PipStart;
             AddWeather(t).KickUpUnder(_pip.transform);
-            _target = _pip.transform.position;
 
             _clickMarker = Prims.Make(PrimitiveType.Cylinder, t, Vector3.zero, new Vector3(0.5f, 0.01f, 0.5f), Palette.Selected, "ClickMarker").transform;
             _clickMarker.gameObject.SetActive(false);
@@ -285,17 +287,19 @@ namespace SFE.Game
         /// Wände sind fest, die Tür ist offen. Ein Punkt ist gesperrt, wenn er im Wandband liegt (Wanddicke plus
         /// Pips Radius) und nicht in der Türöffnung. Achsenweise geprüft, damit Pip an Wänden entlanggleitet.
         /// </summary>
-        private bool Blocked(Vector3 p)
+        private bool Blocked(Vector3 p) => InWall(_lab, p, PipRadius);
+
+        /// <summary>Liegt der Punkt näher als <paramref name="room"/> an einer Wand? 0 = steckt er in ihr (Sicht).</summary>
+        public static bool InWall(Building b, Vector3 p, float room)
         {
-            var b = _lab;
             if (b == null) return false;
             float lx = p.x - b.Center.x, lz = p.z - b.Center.z;
-            float ox = b.Half.x + PipRadius, oz = b.Half.y + PipRadius;
-            float ix = b.Half.x - WallThickness - PipRadius, iz = b.Half.y - WallThickness - PipRadius;
+            float ox = b.Half.x + room, oz = b.Half.y + room;
+            float ix = b.Half.x - WallThickness - room, iz = b.Half.y - WallThickness - room;
             bool inOuter = Mathf.Abs(lx) < ox && Mathf.Abs(lz) < oz;
             bool inInner = Mathf.Abs(lx) < ix && Mathf.Abs(lz) < iz;
             if (!inOuter || inInner) return false;
-            bool inDoor = lx < -ix && Mathf.Abs(lz - b.DoorZ) < b.DoorHalf - PipRadius;
+            bool inDoor = lx < -ix && Mathf.Abs(lz - b.DoorZ) < b.DoorHalf - room;
             return !inDoor;
         }
 
@@ -342,7 +346,7 @@ namespace SFE.Game
         {
             gameObject.SetActive(true);
             _active = true;
-            _target = _pip.transform.position;
+            _path.Clear();
             _root.Rig.Follow(_pip.transform, 50f, 24f);
         }
 
@@ -396,7 +400,7 @@ namespace SFE.Game
             var next = MoveWithWalls(Pip.position, KeepOnFloe(KeepClearOfNpcs(Pip.position + dir * (WalkSpeed * Time.deltaTime))));
             Pip.position = next;
             Pip.rotation = Quaternion.Slerp(Pip.rotation, Quaternion.LookRotation(dir.normalized, Vector3.up), 10f * Time.deltaTime);
-            _target = next;
+            _path.Clear();
             _pendingNpc = null;
             _clickMarker.gameObject.SetActive(false);
         }
@@ -433,7 +437,7 @@ namespace SFE.Game
                     if (!n.Go.activeSelf) continue;
                     var c = n.Go.transform.position;
                     float d = Vector2.Distance(new Vector2(c.x, c.z), new Vector2(Pip.position.x, Pip.position.z));
-                    if (d < best) { best = d; nearest = n; }
+                    if (d < best && InSight(Pip.position, c)) { best = d; nearest = n; }
                 }
             }
             _talkPrompt.gameObject.SetActive(nearest != null);
@@ -442,7 +446,8 @@ namespace SFE.Game
             if (InputHelper.ConfirmPressed && !_root.Hud.JustClosed)
             {
                 _pendingNpc = null;
-                _target = Pip.position;
+                _path.Clear();
+                _clickMarker.gameObject.SetActive(false);
                 Talk(nearest);
             }
         }
@@ -469,31 +474,54 @@ namespace SFE.Game
                     var flat = n.Go.transform.position;
                     if (Vector2.Distance(new Vector2(flat.x, flat.z), new Vector2(p.x, p.z)) < 1.2f) _pendingNpc = n;
                 }
-                if (_pendingNpc != null)
-                {
-                    var npcPos = _pendingNpc.Go.transform.position;
-                    _target = npcPos + (Pip.position - npcPos).normalized * 1.2f;
-                }
-                else _target = p;
-                var flatT = new Vector2(_target.x, _target.z);
-                if (flatT.magnitude > FloeRadius - 1f) flatT = flatT.normalized * (FloeRadius - 1f);
-                _target = new Vector3(flatT.x, 0, flatT.y);
-                _clickMarker.position = _target + Vector3.up * 0.01f;
-                _clickMarker.gameObject.SetActive(_pendingNpc == null);
+                var npc = _pendingNpc;
+                var npcPos = npc != null ? npc.Go.transform.position : Vector3.zero;
+                _path.Clear();
+                _path.AddRange(npc != null
+                    ? HubPath.Find(Pip.position, npcPos, FloeRadius - 1f, TalkStop, Closed, at => InSight(at, npcPos), out bool reached)
+                    : HubPath.Find(Pip.position, KeepOnFloe(p), FloeRadius - 1f, 0f, Closed, null, out reached));
+                if (!reached) _pendingNpc = null; // nur hingehen, so weit es geht – kein Gespräch aus der Ferne
+                bool marked = npc == null && _path.Count > 0;
+                if (marked) _clickMarker.position = _path[_path.Count - 1] + Vector3.up * 0.01f;
+                _clickMarker.gameObject.SetActive(marked);
             }
         }
+
+        /// <summary>Gesperrt für die Wegsuche: Wände und Figuren.</summary>
+        private bool Closed(Vector3 p)
+        {
+            if (InWall(_lab, p, PipRadius + 0.03f)) return true; // etwas Luft, damit Pip nicht an der Wand schrammt
+            foreach (var n in _npcs.Values)
+            {
+                if (!n.Go.activeSelf) continue;
+                var c = n.Go.transform.position;
+                float dx = p.x - c.x, dz = p.z - c.z;
+                if (dx * dx + dz * dz < NpcRadius * NpcRadius) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Keine Wand dazwischen – sonst spräche Pip durch sie hindurch.</summary>
+        private bool InSight(Vector3 from, Vector3 to) => HubPath.Clear(from, to, p => InWall(_lab, p, 0f));
 
         private void WalkToTarget()
         {
             var pos = Pip.position;
-            var to = _target - pos;
-            to.y = 0;
-            if (to.magnitude > 0.05f)
+            var to = Vector3.zero;
+            while (_path.Count > 0)
+            {
+                to = _path[0] - pos;
+                to.y = 0;
+                // Zwischenpunkte genau anlaufen: Wer die Ecke abkürzt, bleibt an der Wand hängen.
+                if (to.magnitude > (_path.Count > 1 ? 0.002f : 0.05f)) break;
+                _path.RemoveAt(0);
+            }
+            if (_path.Count > 0)
             {
                 var step = to.normalized * Mathf.Min(WalkSpeed * Time.deltaTime, to.magnitude);
                 var next = MoveWithWalls(pos, pos + step);
-                // Steht eine Wand im Weg, bleibt Pip dort stehen statt ewig dagegen zu laufen.
-                if ((next - pos).sqrMagnitude < 1e-8f) _target = pos;
+                // Sollte doch etwas im Weg sein, bleibt Pip stehen – ohne Gespräch aus der Ferne.
+                if ((next - pos).sqrMagnitude < 1e-8f) { _path.Clear(); _pendingNpc = null; }
                 Pip.position = next;
                 Pip.rotation = Quaternion.Slerp(Pip.rotation, Quaternion.LookRotation(to.normalized, Vector3.up), 10f * Time.deltaTime);
             }
@@ -543,6 +571,7 @@ namespace SFE.Game
                     if (go == null) continue;
                     go.transform.localPosition = KalleSpot(grid, x, y);
                     built[y * grid.Width + x] = go;
+                    Puffs.In(transform).Snow(go.transform.position, KallePiece);
                     Sfx.Play(Sfx.Sound.Plop, 0.5f);
                     yield return new WaitForSeconds(0.12f);
                 }
@@ -555,9 +584,15 @@ namespace SFE.Game
             foreach (var pass in sim.MeltPasses)
             {
                 state.Puddles += pass.Length;
+                float steam = 0f;
                 for (float t = 0; t < 1.4f; t += Time.deltaTime)
                 {
                     float k = 1f - t / 1.4f;
+                    if (t >= steam)
+                    {
+                        steam += ArtStyle.Puff.SteamEvery;
+                        foreach (int i in pass) Puffs.In(transform).Steam(built[i].transform.position, KallePiece);
+                    }
                     foreach (int i in pass)
                         built[i].transform.localScale = new Vector3(1f + 0.25f * (1 - k), Mathf.Max(0.05f, k), 1f + 0.25f * (1 - k)) * KallePiece;
                     yield return null;
@@ -586,7 +621,7 @@ namespace SFE.Game
             yield return _root.Hud.Say("kalle_after");
 
             _root.Rig.Follow(_pip.transform, 50f, 24f);
-            _target = Pip.position;
+            _path.Clear();
             _active = true;
         }
 

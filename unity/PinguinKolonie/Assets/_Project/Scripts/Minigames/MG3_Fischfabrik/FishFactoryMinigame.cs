@@ -398,6 +398,7 @@ namespace SFE.Game
                 int left = _budget - _layout.Cost(_level);
                 if (_level.Cost(sym) > left) { Warn(Data.Ui("mg3OverBudget", left)); return; }
                 _layout[cell] = sym;
+                _board.PuffAt(cell);
                 Sfx.Play(Sfx.Sound.Plop, 0.5f);
             }
             _board.Show(_layout);
@@ -451,6 +452,7 @@ namespace SFE.Game
             _carryFrom = -1;
             _board.ShowCarried(FactoryLayout.Floor, -1);
             _board.Show(_layout);
+            _board.PuffAt(cell);
             Sfx.Play(Sfx.Sound.Plop, 0.5f);
             if (_beforeStroke != null && !FactoryLayout.Same(_beforeStroke, _layout.ToRows())) _undo.Push(_beforeStroke);
             _beforeStroke = null;

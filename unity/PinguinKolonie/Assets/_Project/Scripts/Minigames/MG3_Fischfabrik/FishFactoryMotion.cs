@@ -76,6 +76,9 @@ namespace SFE.Game
         // Anteile einer Runde: hin, abgeben und wenden, zurück, aufnehmen und wenden
         private const float Out = 0.34f, Drop = 0.50f, Back = 0.84f;
 
+        /// <summary>Hier bremst sie (nach drei Vierteln des Hin- und des Rückwegs).</summary>
+        private const float BrakeOut = 0.75f * Out, BrakeBack = Drop + 0.75f * (Back - Drop);
+
         private Transform _crate;
         private float _trip = -1f; // 0…1, −1 = steht an ihrem Platz
 
@@ -100,11 +103,23 @@ namespace SFE.Game
             }
             float pace = 1f + 0.12f * Mathf.Sin(index * 2.4f);
             float jam = crowded ? Mathf.Clamp01(0.55f + 0.9f * Mathf.Sin(Time.time * 4.1f + index * 1.9f)) : 1f;
+            float before = _trip;
             _trip += Time.deltaTime * pace * jam / M.SealTrip;
+            // Kurz vor dem Halt, auf dem Hin- und auf dem Rückweg, stiebt Schnee auf
+            if (Passed(before, _trip, BrakeOut)) Brake(target - home);
+            else if (Passed(before, _trip, BrakeBack)) Brake(home - target);
             if (_trip >= 1f) _trip = busy ? _trip - 1f : -1f;
             Pose(home, target, Mathf.Max(0f, _trip), _trip >= 0f);
             if (crowded && _trip >= 0f)
                 transform.position += new Vector3(Mathf.Sin(Time.time * 31f + index), 0, Mathf.Cos(Time.time * 27f + index)) * M.SealShake;
+        }
+
+        private static bool Passed(float before, float now, float mark) => before < mark && now >= mark;
+
+        private void Brake(Vector3 way)
+        {
+            way.y = 0f;
+            if (way.sqrMagnitude > 0.01f) Puffs.In(transform.parent).Brake(transform.position, way.normalized);
         }
 
         /// <summary>Stellung bei diesem Anteil der Runde.</summary>

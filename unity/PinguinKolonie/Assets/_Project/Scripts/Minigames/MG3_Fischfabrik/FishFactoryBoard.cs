@@ -233,6 +233,9 @@ namespace SFE.Game
             _arrows.Clear();
         }
 
+        /// <summary>Schneewölkchen um einen gerade aufgestellten Baustein.</summary>
+        public void PuffAt(int cell) => Puffs.In(transform).Snow(CellCenter(cell));
+
         /// <summary>Kurzes Aufleuchten einer Station (richtig angetippt, Engpass zeigen).</summary>
         public IEnumerator Pulse(int cell, float seconds = 0.5f)
         {

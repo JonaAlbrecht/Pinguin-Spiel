@@ -38,6 +38,7 @@ dass keine Farbe an der Palette vorbeigeht.
    | `oberflaeche.png` | Titel, alle Knopfarten (`ButtonLook`), alle Symbole (`Icon`), Schalter, Schieberegler, Auswahl, Fenster, Sprechernamen, Ampeln, Wärmeskala, Siemens-Primärfarben – beschriftet mit den Namen in `Palette.cs` |
    | `bewegung.png` | sechs Augenblicke eines Schritts, drei Sprechhaltungen, Blinzeln (ADR-38) – Füße am Boden, Lider dicht? |
    | `betrieb.png` | Robo-Robben in sechs Abschnitten einer Fahrt, Maschinen und Band im Lauf (ADR-40) |
+   | `effekte.png` | Dampf, Schneewölkchen und Bremsstaub in je drei Augenblicken (ADR-42) – zu sehen, aber kein Nebel? Am Boden keine harte Kante? |
    | `labor.png`, `halle.png`, `tundra.png` | die Hintergründe aus den Kameras des Spiels (ADR-39) – ist das Brett das Auffälligste, sieht man nirgends ins Leere? |
    | `portraets.png` | Gruppenbild des Titels und alle Porträts der Sprechblase – jedes Gesicht erkennbar, kein weißer Bauch ausgefressen? |
 
@@ -227,6 +228,11 @@ Alle Knöpfe, Fenster, Schalter, Regler, Ampeln und Sterne kommen aus `UIKit` (`
 - Ein Flügel, der etwas hält (Tablet, Buch), bleibt still. Porträts und Stilprobe zeigen die Ruhehaltung.
 - Maschinen und Robo-Robben (`FishFactoryMotion`) fahren weich an und bremsen, nichts springt. Sie zeigen die Simulation, sie ändern sie nie.
 - Wackeln, Blinken und Pulsieren bleiben Zeichen für ein Problem (Gedränge, Stau) – nie als Schmuck.
+
+### Wölkchen (ADR-42)
+`Puffs` zeigt, wo gerade etwas passiert: Dampf über schmelzenden Iglus, Schnee beim Aufstellen eines Bausteins, Schneestaub beim
+Bremsen der Robo-Robben. Nur bei Handlungen, nicht beim Laden eines Bretts. Je Szene ein Zeichenaufruf und nur, solange etwas zu
+sehen ist; Werte in `ArtStyle.Puff`. Neue Anlässe rufen `Puffs.In(szene)` – kein Partikelsystem, kein eigenes Mesh.
 
 ### Hintergründe (ADR-39)
 - `Backdrops` baut Labor und Halle, `ArcticLandscape.BuildTundra` die Berge hinter dem Polar-Express.

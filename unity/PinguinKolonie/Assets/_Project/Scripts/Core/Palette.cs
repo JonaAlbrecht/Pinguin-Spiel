@@ -89,6 +89,10 @@ namespace SFE.Game
         public static readonly Color IceCrack = Tint(Siemens.Blue, 0.42f);
         public static readonly Color Snow = Siemens.LightSand;
         public static readonly Color SnowFlake = Siemens.LightSand;
+        /// <summary>Dampf über schmelzenden Iglus: kühler als Schnee, damit er sich davor abhebt.</summary>
+        public static readonly Color Steam = Siemens.DeepBlue40;
+        /// <summary>Aufgewirbelter Schnee beim Bauen und Bremsen: heller als der Boden.</summary>
+        public static readonly Color SnowPuff = Siemens.DeepBlue10;
         /// <summary>Licht, das im Schnee gewandert ist: bläulich, weil Eis Rot stärker schluckt.</summary>
         public static readonly Color SnowScatter = Tint(Siemens.SoftBlue, 0.45f);
         /// <summary>Farbstimmung draußen: kühle Schatten, warme Lichter. Mittelgrau heißt „unverändert“, darum nur wenig Farbe.</summary>

@@ -369,6 +369,28 @@ namespace SFE.Game
             public static readonly float Seconds = 2.6f, Rise = 0.55f, Spread = 0.16f, SizeStart = 0.16f, SizeEnd = 0.95f, Opacity = 0.75f;
         }
 
+        /// <summary>Wölkchen beim Schmelzen, Bauen und Bremsen (<see cref="Puffs"/>, ADR-42). Maße in Metern und Sekunden, Größe: Anfang und Ende.</summary>
+        public static class Puff
+        {
+            /// <summary>So viele Ballen gibt es höchstens zugleich: 16 Iglus, die zusammen schmelzen, und etwas Luft.</summary>
+            public static readonly int Count = 280;
+            public static readonly float Brightness = 1.3f; // Schneewölkchen so hell wie Sonnenschnee (HDR), Dampf dunkler
+
+            /// <summary>Dampf über einem schmelzenden Iglu.</summary>
+            public static readonly float SteamEvery = 0.08f, SteamSeconds = 1.5f, SteamRise = 0.95f, SteamRing = 0.3f, SteamHeight = 0.3f, SteamOpacity = 0.95f;
+            public static readonly Vector2 SteamSize = new Vector2(0.45f, 1.35f);
+
+            /// <summary>Schnee beim Aufstellen: Ring um den Baustein, der rasch zum Stehen kommt.</summary>
+            public static readonly int SnowBalls = 16;
+            public static readonly float SnowSeconds = 0.6f, SnowRing = 0.4f, SnowOut = 1.6f, SnowUp = 0.7f, SnowDrag = 5f, SnowFall = 0.8f, SnowOpacity = 1f;
+            public static readonly Vector2 SnowSize = new Vector2(0.25f, 0.6f);
+
+            /// <summary>Bremsende Robo-Robbe.</summary>
+            public static readonly int BrakeBalls = 8;
+            public static readonly float BrakeOut = 1.1f;
+            public static readonly Vector2 BrakeSize = new Vector2(0.16f, 0.42f);
+        }
+
         /// <summary>
         /// Schnee leuchtet nach (ADR-32): Licht dringt in Schnee ein und tritt neben der beschienenen Stelle wieder aus. Die
         /// Lichtgrenze läuft darum weich aus statt hart abzubrechen. Ohne eigenen Shader: Die Sonne steht fest, also wird der

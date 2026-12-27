@@ -733,6 +733,7 @@ namespace SFE.Game
             _carryFrom = -1;
             _board.ShowCarried(Cell.Ice, -1);
             _board.Show(_grid);
+            _board.PuffAt(cell);
             Sfx.Play(Sfx.Sound.Plop, 0.5f);
             if (_beforeStroke != null && SettlementRounds.Changed(_beforeStroke, _grid.ToRows())) _undo.Push(_beforeStroke);
             _beforeStroke = null;
@@ -782,6 +783,7 @@ namespace SFE.Game
             { Hud.Toast(Data.Ui("limitWall", _level.WallLimit), 3f); return; }
             _grid[cell] = target;
             _board.Show(_grid);
+            if (target != Cell.Ice) _board.PuffAt(cell);
             Sfx.Play(target == Cell.Ice ? Sfx.Sound.Erase : Sfx.Sound.Plop, 0.5f);
             UpdateToolbar();
         }

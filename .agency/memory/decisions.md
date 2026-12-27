@@ -334,3 +334,12 @@ Versuch ohne Wind gehen aus wie vorher. Die Prüf-Siedlung für zwei Schmelz-Dur
 Brett nur noch einen brauchte.
 **Verworfen:** 20 × 20 (nur 15 % größer), 16 × 16 (bis 10 Grad Abweichung, Schwierigkeit neu abzustimmen), 14 × 14 (Beispiel-Siedlung
 schmilzt), nur die Kamera näher (Brettrand läge unter Kopfzeile und Werkzeugleiste). **Nicht geprüft:** Spielgefühl und Bild in Unity.
+
+**ADR-42 Pip findet den Weg, Wölkchen bei Schmelzen, Bauen, Bremsen.** Anlass war ein Reel mit zehn freien Werkzeugen (Wicked Engine, Jolt, Effekseer,
+Terrain3D, Voxel Tools, Material Maker, Recast Navigation, drei ungenannte). Übernommen sind zwei Ideen, keine Werkzeuge.
+(1) `HubPath`: Klicks im Hub suchen den kürzesten Weg um Wände und Figuren herum und durch die Labortür. Vorher lief Pip geradeaus gegen die Wand,
+und ein angeklicktes Gespräch begann dann durch sie hindurch; Gespräche brauchen jetzt freie Sicht, auch mit E. In einer Rechenprobe mit 1500 Klicks,
+absichtlich viele am Labor, blieb Pip vorher rund 570-mal hängen, jetzt nie; ein Weg kostet im Mittel unter 1 ms.
+(2) `Puffs`: Dampf, Schneewölkchen, Bremsstaub. Nur Anzeige: Simulation und Golden Files unverändert.
+**Verworfen:** Unitys NavMesh (zusätzliches Paket für ein Gebäude), Effekseer und Unitys Partikelsystem (weiteres Paket, größerer Download),
+eigene Engine oder Godot-Erweiterungen (passen nicht zu Unity). Kisten, Schilder und Laternen sind wie bisher keine Hindernisse. **Nicht geprüft:** Bild und Bildrate in Unity.
