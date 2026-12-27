@@ -10,6 +10,7 @@ namespace SFE.Game
     {
         None, Play, Undo, Reset, Book, Sliders, Search, Check, Cross, Bang, Star,
         Igloo, Lantern, Wall, Move, Erase, Sort, Fish, Box, Shelf, Belt, Robot,
+        Next, Arrow, Info, Speech,
     }
 
     /// <summary>
@@ -89,6 +90,10 @@ namespace SFE.Game
             [Icon.Box] = "L 3.500 7.5 12 3 20.5 7.5 20.5 16.5 12 21 3.5 16.5 3.5 7.5 12 12 20.5 7.5; L 12 12 12 21",
             [Icon.Shelf] = "L 4 3 4 21; L 20 3 20 21; L 4 9 20 9; L 4 17.500 20 17.5; L 7.5 9 7.5 5 12 5 12 9; L 11.5 17.5 11.5 13 16.5 13 16.5 17.5",
             [Icon.Belt] = "C 6 16 3; C 18 16 3; L 6 13 18 13; L 6 19 18 19; L 8.500 13 8.5 5.5 15.5 5.5 15.5 13",
+            [Icon.Next] = "L 9 5 16 12 9 19",
+            [Icon.Arrow] = "L 4 12 20 12; L 14 6 20 12 14 18",
+            [Icon.Info] = "C 12 12 9; L 12 11.5 12 16.5; D 12 7.600 1.4",
+            [Icon.Speech] = "L 4 5 20 5 20 16 12.5 16 8 20.5 8 16 4 16 4 5",
             [Icon.Robot] = "L 4.5 9 19.5 9 19.5 20 4.5 20 4.5 9; L 12 9 12 5; D 12 4 1.8; D 9 13.300 1.5; D 15 13.300 1.5; L 9.500 16.8 14.5 16.8",
         };
 

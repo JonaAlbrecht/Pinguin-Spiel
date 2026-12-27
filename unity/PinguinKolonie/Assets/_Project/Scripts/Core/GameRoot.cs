@@ -51,7 +51,7 @@ namespace SFE.Game
 
         private IEnumerator Flow()
         {
-            yield return TitleScreen();
+            yield return TitleScreen.Play(this);
 
             // Hub: Oma Grete erinnert an den Huddle, Frieda ruft ins Labor
             _hub.Enter();
@@ -160,28 +160,6 @@ namespace SFE.Game
         /// <summary>Je fertigem Minigame eine Karte der Siemens-Landkarte (Schaltschrank, Mobility, Fabrik).</summary>
         private void UpdateMapCards() =>
             State.MapCards = (State.Mg1Done ? 1 : 0) + (Mg2Progress.Of(State).Done ? 1 : 0) + (FishFactoryState.Done ? 1 : 0);
-
-        private IEnumerator TitleScreen()
-        {
-            var layer = new GameObject("Title");
-            var rt = UIKit.Rect(layer, Hud.Root);
-            UIKit.Fill(rt);
-            var bg = UIKit.Panel(rt, Palette.TitleBackground, "Background");
-            UIKit.Fill(bg.rectTransform);
-            var title = UIKit.Label(rt, Data.Ui("titleMain"), 84, Palette.TextLight, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.PlaceFixed(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 230), new Vector2(1600, 120));
-            var sub = UIKit.Label(rt, Data.Ui("titleSub"), 34, Palette.TitleSub, TextAnchor.MiddleCenter);
-            UIKit.PlaceFixed(sub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 140), new Vector2(1600, 60));
-            var note = UIKit.Label(rt, Data.Ui("titleNote"), 26, Palette.TitleNote, TextAnchor.MiddleCenter);
-            UIKit.PlaceFixed(note.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -170), new Vector2(1500, 100));
-            bool go = false;
-            var start = UIKit.Button(rt, Data.Ui("startGame"), () => go = true, ButtonLook.Primary, 40, Icon.Play);
-            UIKit.PlaceFixed((RectTransform)start.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(420, 110));
-            while (!go) yield return null;
-            Sfx.Play(Sfx.Sound.Click);
-            yield return Hud.FadeOut(0.3f);
-            Destroy(layer);
-        }
 
         /// <summary>Abschluss: Landkarte, Sterne je Minigame, neue Wörter. <paramref name="result"/>: 0 = fertig, 1–3 = Minigame wiederholen.</summary>
         private IEnumerator EndScreen(System.Action<int> result)

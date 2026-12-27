@@ -308,6 +308,15 @@ namespace SFE.Game
             public const float ShadowDrop = 7f, ShadowStrength = 0.38f;
         }
 
+        /// <summary>Porträts in der Sprechblase (<see cref="Portraits"/>); Längen in Metern bei Figurengröße 1.</summary>
+        public static class Portrait
+        {
+            /// <summary>Drehung aus der Frontalen und Blick leicht von oben, in Grad.</summary>
+            public static readonly float Turn = -18f, Pitch = 6f, FieldOfView = 20f;
+            /// <summary>Höhe des Ausschnitts und Luft über dem Scheitel.</summary>
+            public static readonly float CropHeight = 0.50f, Headroom = 0.05f;
+        }
+
         /// <summary>
         /// Gefieder (<see cref="Plumage"/>): 0 = glatt, 1 = jede Feder deutlich abgesetzt. Spieltest 27.12.2026: 1 war zu stark,
         /// die Federn sollen nur angedeutet sein.

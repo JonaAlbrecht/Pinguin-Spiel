@@ -179,6 +179,7 @@ namespace SFE.Game.EditorTools
                 Shoot(cam, lanternScene, new Vector3(0, 0, 1.1f), 6.5f, 50f, 0f, Path.Combine(dir, "laterne_brett.png"));
 
                 ShootUi(cam, world, Path.Combine(dir, "oberflaeche.png"));
+                ShootPortraits(cam, Path.Combine(dir, "portraets.png"));
                 Debug.Log("Stilprobe gespeichert: " + dir);
             }
             finally
@@ -331,7 +332,7 @@ namespace SFE.Game.EditorTools
             var icons = (Icon[])System.Enum.GetValues(typeof(Icon));
             for (int i = 1; i < icons.Length; i++)
                 UIKit.PlaceFixed((RectTransform)UIKit.Button(title.transform, "", null, ButtonLook.Tool, 36, icons[i]).transform,
-                    new Vector2(0, 0), new Vector2(76 + (i - 1) * 88, 80), new Vector2(78, 78));
+                    new Vector2(0, 0), new Vector2(76 + (i - 1) * 73, 80), new Vector2(66, 66));
             bool on = true;
             int picked = 0;
             UIKit.PlaceFixed(UIKit.Switch(title.transform, () => on, v => on = v), new Vector2(0, 1), new Vector2(900, -80), new Vector2(92, 48));
@@ -381,6 +382,30 @@ namespace SFE.Game.EditorTools
 
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = Palette.Page;
+            Capture(cam, file);
+            Prims.Kill(canvas.gameObject);
+        }
+
+        /// <summary>Gruppenbild und alle Porträts aus dem Fotostudio, wie Titelbild und Sprechblase sie zeigen.</summary>
+        private static void ShootPortraits(Camera cam, string file)
+        {
+            var speakers = GameData.Load().Speakers; // vor der Leinwand: das Studio benutzt eine eigene Kamera
+            var canvas = UIKit.CreateCanvas("Portraets", 0);
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = cam;
+            canvas.planeDistance = 1f;
+            UIKit.Fill(UIKit.Panel(canvas.transform, Palette.TitleBackground, "Background").rectTransform);
+            UIKit.PlaceFixed(UIKit.Picture(canvas.transform, Portraits.Group(1320, 1170), "Group").rectTransform,
+                new Vector2(1, 0.5f), new Vector2(-480, 0), new Vector2(880, 780));
+            int i = 0;
+            foreach (var s in speakers)
+            {
+                var pos = new Vector2(150 + i % 4 * 220, -170 - i / 4 * 270);
+                UIKit.PlaceFixed(UIKit.Picture(canvas.transform, Portraits.Of(s.Key, s.Value.Color), s.Key).rectTransform, new Vector2(0, 1), pos, new Vector2(180, 180));
+                UIKit.PlaceFixed(UIKit.Label(canvas.transform, s.Value.Name, 24, Palette.TextLight).rectTransform, new Vector2(0, 1),
+                    pos + new Vector2(0, -115), new Vector2(215, 40));
+                i++;
+            }
             Capture(cam, file);
             Prims.Kill(canvas.gameObject);
         }

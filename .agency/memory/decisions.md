@@ -302,3 +302,11 @@ Rahmen, Schatten und Symbole rechnet `UiShapes` beim Start, die Farbe bleibt aus
 Stufen, Ja/Nein-Einstellungen sind Schalter, Ampeln und Sterne haben Symbole. Annahme: „sachlich“ gilt für alle Bedienelemente.
 Verworfen: spielerischer Entwurf (dicke, runde Knöpfe mit Kante), Symbolbilder oder Symbolschrift von außen (Lizenzprüfung, Größe),
 Umstieg auf UI Toolkit (docs/04 nennt es, gebaut ist uGUI; Umbau ohne Gewinn für Spielende). **Nicht geprüft:** Bild in Unity.
+
+**ADR-37 Porträts und Titelfoto aus den Spielfiguren.** Anlass: nach den Knöpfen (ADR-36) kamen Sprechblasen, Titelbild und die
+„So macht's Siemens“-Karten an die Reihe. Wer spricht, zeigt jetzt ein rundes Porträt mit Ring und Streifen in der Farbe der Figur;
+„2 von 4“ sagt, wie lang das Gespräch noch ist. `Portraits` baut die Figur weit über der Welt auf, fotografiert sie einmal und
+behält das Bild. Die Karte hat eine Tabelle mit Pfeilen, Kundennutzen mit Haken und einen geraden, weiterhin roten Entwurfs-Hinweis.
+Verworfen: gezeichnete Porträts als Bilddateien (liefen bei jeder Änderung der Figuren auseinander, Lizenz), laufende zweite Kamera
+für bewegte Porträts (Leistung in WebGL), Text Buchstabe für Buchstabe (bremst beim Lesen). **Nicht geprüft:** Bild in Unity,
+kurzer Ruckler beim ersten Satz einer Figur.

@@ -36,6 +36,7 @@ dass keine Farbe an der Palette vorbeigeht.
    | `laterne.png` | Laterne und Iglu nah von der Seite |
    | `laterne_brett.png` | dieselben Bausteine so wie auf dem Spielbrett in der Rechentafel (50°, 6,5 m, Feldabstand 1 m) – Laterne von oben erkennbar? |
    | `oberflaeche.png` | Titel, alle Knopfarten (`ButtonLook`), alle Symbole (`Icon`), Schalter, Schieberegler, Auswahl, Fenster, Sprechernamen, Ampeln, Wärmeskala, Siemens-Primärfarben – beschriftet mit den Namen in `Palette.cs` |
+   | `portraets.png` | Gruppenbild des Titels und alle Porträts der Sprechblase – jedes Gesicht erkennbar, kein weißer Bauch ausgefressen? |
 
 ## 1. Farben (`Palette.cs`)
 
@@ -213,6 +214,8 @@ Alle Knöpfe, Fenster, Schalter, Regler, Ampeln und Sterne kommen aus `UIKit` (`
 
 - Bedeutung nie nur über Farbe: Haken, Ausrufezeichen und Kreuz stehen immer dabei.
 - Gesperrt heißt blass mit grauer Schrift, nicht nur halb durchsichtig.
+- Porträts und Titelfoto macht `Portraits` aus den Figuren des Spiels (ADR-37), Ausschnitt in `ArtStyle.Portrait`. Neue Sprecher brauchen
+  nur eine Figur in `Prims.Look` mit derselben Kennung wie in der Dialogdatei; ohne Figur bleibt das Porträt weg.
 - Fenster (`UIKit.Window`) sind hell mit Petrol-Streifen und Schatten, Tafeln (`UIKit.Board`) dunkel.
 
 ## 5. Proportionen (`ArtStyle.Proportion`)

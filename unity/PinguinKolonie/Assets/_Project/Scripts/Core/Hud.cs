@@ -19,7 +19,8 @@ namespace SFE.Game
         private readonly Image _dialogBox;
         private readonly Text _speaker;
         private readonly Text _line;
-        private readonly Text _continueHint;
+        private readonly Text _lineCount;
+        private readonly Image _speakerStripe, _portraitRing, _portrait;
         private readonly Image _continueChip;
         private bool _advance;
 
@@ -61,28 +62,40 @@ namespace SFE.Game
 
             // Sprechblase unten
             _dialogBox = UIKit.Window(Root, "Dialog");
-            UIKit.Place(_dialogBox.rectTransform, 0.15f, 0, 0.85f, 0, 0, 30, 0, -250);
+            UIKit.Place(_dialogBox.rectTransform, 0.11f, 0, 0.89f, 0, 0, 30, 0, -250);
+            _speakerStripe = _dialogBox.transform.Find("Stripe").GetComponent<Image>();
             var btn = _dialogBox.gameObject.AddComponent<Button>();
             btn.onClick.AddListener(() => _advance = true);
+            // Wer spricht: Porträt im Ring, Name und Streifen in der Farbe der Figur
+            _portraitRing = UIKit.Picture(_dialogBox.transform, UiShapes.Circle(), "PortraitRing");
+            UIKit.PlaceFixed(_portraitRing.rectTransform, new Vector2(0, 0.5f), new Vector2(118, -3), new Vector2(180, 180));
+            _portrait = UIKit.Picture(_portraitRing.transform, null, "Portrait");
+            UIKit.Place(_portrait.rectTransform, 0, 0, 1, 1, 6, 6, 6, 6);
             _speaker = UIKit.Label(_dialogBox.transform, "", 30, Palette.Text, TextAnchor.UpperLeft, FontStyle.Bold);
-            UIKit.Place(_speaker.rectTransform, 0, 0, 1, 1, 32, 0, 32, 18);
+            UIKit.Place(_speaker.rectTransform, 0, 0, 1, 1, 236, 0, 32, 20);
             _line = UIKit.Label(_dialogBox.transform, "", 34, Palette.Text, TextAnchor.UpperLeft);
-            UIKit.Place(_line.rectTransform, 0, 0, 1, 1, 32, 40, 250, 64);
+            UIKit.Place(_line.rectTransform, 0, 0, 1, 1, 236, 14, 250, 64);
             // „Weiter »“ als sichtbarer Knopf: Solange jemand spricht, geht es nur hier weiter (Spieltest 17.10.:
             // der blasse Hinweis unten rechts ging neben „Nächster Zeitschritt“ unter). Der Klick zählt für die
             // ganze Sprechblase, der Knopf fängt ihn nicht selbst ab.
             _continueChip = UIKit.Round(UIKit.Panel(_dialogBox.transform, Palette.ButtonColors(ButtonLook.Primary).Fill, "Continue"), ArtStyle.Ui.ButtonRadius);
             _continueChip.raycastTarget = false;
             UIKit.PlaceFixed(_continueChip.rectTransform, new Vector2(1, 0), new Vector2(-130, 42), new Vector2(200, 56));
-            _continueHint = UIKit.Label(_continueChip.transform, data.Ui("continueHint"), 26, Palette.TextLight, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIKit.Fill(_continueHint.rectTransform);
+            var hint = UIKit.Label(_continueChip.transform, data.Ui("continueHint"), 26, Palette.TextLight, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIKit.Place(hint.rectTransform, 0, 0, 1, 1, 0, 0, 30, 0);
+            var arrow = UIKit.Symbol(_continueChip.transform, Icon.Next, Palette.TextLight);
+            UIKit.PlaceFixed(arrow.rectTransform, new Vector2(1, 0.5f), new Vector2(-40, 0), new Vector2(30, 30));
+            _lineCount = UIKit.Label(_dialogBox.transform, "", 22, Palette.TextMuted);
+            UIKit.PlaceFixed(_lineCount.rectTransform, new Vector2(1, 0), new Vector2(-130, 92), new Vector2(200, 30));
             _dialogBox.gameObject.SetActive(false);
 
             // Hinweis-Leiste
             _toastBox = UIKit.Board(Root, Palette.Panel, "Toast");
             UIKit.PlaceFixed(_toastBox.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -140), new Vector2(1100, 70));
-            _toastText = UIKit.Label(_toastBox.transform, "", 28, Palette.TextLight);
-            UIKit.Fill(_toastText.rectTransform);
+            var info = UIKit.Symbol(_toastBox.transform, Icon.Info, Palette.PhaseDone);
+            UIKit.PlaceFixed(info.rectTransform, new Vector2(0, 0.5f), new Vector2(42, 0), new Vector2(38, 38));
+            _toastText = UIKit.Label(_toastBox.transform, "", 28, Palette.TextLight, TextAnchor.MiddleLeft);
+            UIKit.Place(_toastText.rectTransform, 0, 0, 1, 1, 74, 4, 24, 4);
             _toastBox.raycastTarget = false;
             _toastBox.gameObject.SetActive(false);
 
@@ -133,15 +146,12 @@ namespace SFE.Game
             ClosePopup();
             _dialogBox.gameObject.SetActive(true);
             _dialogBox.transform.SetAsLastSibling();
-            foreach (var line in lines)
+            for (int i = 0; i < lines.Count; i++)
             {
-                if (_data.Speakers.TryGetValue(line.Speaker, out var sp))
-                {
-                    _speaker.text = sp.Name;
-                    _speaker.color = sp.Color;
-                }
-                else _speaker.text = line.Speaker;
+                var line = lines[i];
+                ShowSpeaker(line.Speaker);
                 _line.text = line.Text;
+                _lineCount.text = lines.Count > 1 ? _data.Ui("dialogCount", i + 1, lines.Count) : "";
                 if (line.Speaker == "zwilli") Sfx.Speak(ZwilliGlitch);
                 else Sfx.Play(Sfx.Sound.Click, 0.4f);
                 _advance = false;
@@ -155,6 +165,16 @@ namespace SFE.Game
             _dialogBox.gameObject.SetActive(false);
             _fade.transform.SetAsLastSibling();
             _closedFrame = Time.frameCount;
+        }
+
+        private void ShowSpeaker(string id)
+        {
+            bool known = _data.Speakers.TryGetValue(id, out var sp);
+            var color = known ? sp.Color : Palette.WindowStripe;
+            _speaker.text = known ? sp.Name : id;
+            _speaker.color = _speakerStripe.color = _portraitRing.color = color;
+            _portrait.sprite = Portraits.Of(id, color);
+            _portrait.enabled = _portraitRing.enabled = _portrait.sprite != null;
         }
 
         private int _closedFrame = -10;
@@ -338,6 +358,8 @@ namespace SFE.Game
         public void Toast(string text, float seconds = 3.5f)
         {
             _toastText.text = text;
+            // So breit wie der Text; ab 1300 bricht er in eine zweite Zeile um
+            _toastBox.rectTransform.sizeDelta = new Vector2(Mathf.Min(1300f, Mathf.Ceil(_toastText.preferredWidth) + 120f), 76f);
             _toastBox.gameObject.SetActive(true);
             _toastBox.transform.SetAsLastSibling();
             _toastUntil = Time.time + seconds;

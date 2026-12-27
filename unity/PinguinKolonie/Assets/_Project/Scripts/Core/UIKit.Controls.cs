@@ -79,6 +79,18 @@ namespace SFE.Game
             return img;
         }
 
+        /// <summary>Einzelnes Symbol zur Zierde, ohne Klickfläche.</summary>
+        public static Image Symbol(Transform parent, Icon icon, Color color) => Picture(parent, UiShapes.Symbol(icon), icon.ToString(), color);
+
+        /// <summary>Bild ohne Klickfläche; ohne Sprite bleibt es unsichtbar.</summary>
+        public static Image Picture(Transform parent, Sprite sprite, string name, Color? tint = null)
+        {
+            var img = Decor(parent, sprite, tint ?? Color.white, name);
+            img.type = Image.Type.Simple;
+            img.enabled = sprite != null;
+            return img;
+        }
+
         // ---------------------------------------------------------------- Ampel, Sterne
 
         /// <summary>Ampel mit Farbe UND Zeichen, damit sie nicht nur über Farbe lesbar ist. 2 = gut, 1 = knapp, 0 = nicht geschafft.</summary>
