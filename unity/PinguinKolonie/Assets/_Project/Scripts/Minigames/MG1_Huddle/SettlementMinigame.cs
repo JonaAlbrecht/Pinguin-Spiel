@@ -135,8 +135,12 @@ namespace SFE.Game
             if (_zwilli != null) _zwilli.Glitch = g;
         }
 
+        /// <summary>
+        /// Brett samt Rahmen genau zwischen Kopfzeile und Werkzeugleiste (1920 × 1080: y 128…908 von 80…950), etwas links der
+        /// Mitte: Rechts erscheint das Ergebnis.
+        /// </summary>
         private void BoardView(bool snap = false) =>
-            _root.Rig.LookAt(_board.Center + new Vector3(0, 0, -1.5f), 64f, _root.Rig.DistanceToFit(_level.Width + 6f), 0f, snap);
+            _root.Rig.LookAt(_board.Center + new Vector3(0.6f, 0, -1.5f), 64f, _root.Rig.DistanceToFit(_level.Width + 3f), 0f, snap);
 
         private void AddGlossary(string phase)
         {

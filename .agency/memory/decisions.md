@@ -325,3 +325,13 @@ im Hub). Flächen neben dem Brett sind hell und kontrastarm, alles wird je Mater
 dann zu Hause, wenn die Simulation sie schon freigibt. Gedränge sieht man als Stocken und leichtes Ruckeln. Sägeblatt, Presse, Sortiertisch und Band laufen
 nur, während gearbeitet wird; Kutter und Zug fahren längs statt seitlich. Nur Anzeige: Simulation und Golden Files unverändert. Verworfen: Wege um
 Hindernisse herum (die Simulation kennt keine Wege, nur Zeiten). **Nicht geprüft:** Eindruck im Zeitraffer.
+
+**ADR-41: Siedlungsbrett 18 × 18 statt 24 × 24
+Jona fand die Siedlung zu klein und hat 18 × 18 entschieden. Das Brett ist 324 statt 576 Felder groß, die Kamera steht näher; ein Feld ist im
+Bild rund 43 % größer. Budget, Ziele und Materialwerte bleiben. Weil der Brettrand keine Wärme durchlässt, wird es etwas
+wärmer: Die Iglus der Beispiel-Siedlung liegen bei -6,3 bis -2,1 Grad (vorher -7,8 bis -3,6). In 400 zufälligen, dichten Siedlungen
+schmelzen rund 29 % mehr Iglus, 9 % mehr sind gemütlich. Beispiel (12 von 12 gemütlich), Kalles Versuch (alle schmelzen) und der
+Versuch ohne Wind gehen aus wie vorher. Die Prüf-Siedlung für zwei Schmelz-Durchläufe wurde angepasst, weil sie auf dem kleinen
+Brett nur noch einen brauchte.
+**Verworfen:** 20 × 20 (nur 15 % größer), 16 × 16 (bis 10 Grad Abweichung, Schwierigkeit neu abzustimmen), 14 × 14 (Beispiel-Siedlung
+schmilzt), nur die Kamera näher (Brettrand läge unter Kopfzeile und Werkzeugleiste). **Nicht geprüft:** Spielgefühl und Bild in Unity.

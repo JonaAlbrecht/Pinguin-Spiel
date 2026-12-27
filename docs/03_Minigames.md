@@ -80,7 +80,7 @@ Ehrlich vereinfacht: Im Schaltschrank zählt vor allem die Obergrenze („nicht 
 ### Technik (nur Entwicklerteam)
 - **Zwei-Felder-Tafel (Schritt 2):** dieselbe Zellbilanz wie die Siedlung, mit Speicherglied: `C·dT_i/dt = q_i + k (T_j − T_i) − h (T_i − T_luft)`, zwei Zellen, implizites Euler (Zeitdiskretisierung). Eigene, lesbare Werte im Level-JSON (`pairLesson`: q_Laterne 11, k 1, h 0,2, C 10, Δt 40, 6 Schritte): Iglu −30 → −5,8 °C, Gleichgewicht −5 °C. Der Endzustand ist genau die stationäre Bilanz unten für diese zwei Zellen (getestet). Referenz `simref/settlement_pair.py`, C# `SettlementPairLesson`, Golden `pair_settlement`.
 - **Wärmewelle (Schritt 3):** Siedlungsmatrix `A, b` mit Speicherglied: `(C/Δt·I + A) T' = C/Δt·T + b`, implizites Euler auf dem ganzen Raster (Level-JSON `wave`: C 4, Δt 10, 3 Schritte von Hand, 20 insgesamt, echter Wind). Endzustand = stationäre Lösung (getestet). Referenz `simref/settlement_wave.py`, C# `SettlementWave`, Golden `wave_settlement`.
-- **Siedlung:** 2D-Finite-Volumen-Gitter 24 × 24 (2 m), stationäre Bilanz je Zelle:
+- **Siedlung:** 2D-Finite-Volumen-Gitter 18 × 18 (2 m), stationäre Bilanz je Zelle:
   `0 = q_i − h_i (T_i − T_luft) + Σ_N k_ij (T_j − T_i)` → `A·T = b`, A dünnbesetzt, SPD (5-Punkt-Stern) → Conjugate Gradient.
   - `q_i` > 0 nur in Laternen-Zellen; `h_i` klein hinter Schneewällen (Windschutz), groß auf freier Fläche.
   - Lufttemperatur −30 °C. Iglu „gemütlich“ bei −8 °C ≤ T < 0 °C, „schmilzt“ bei T ≥ 0 °C.

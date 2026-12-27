@@ -237,10 +237,10 @@ namespace SFE.Game.EditorTools
         private static void ShootBackdrops(Camera cam, Transform world, string dir)
         {
             var lab = Group(world, "Labor");
-            Backdrops.Lab(lab, new Rect(-0.9f, -0.9f, 25.8f, 25.8f), 36f);
-            Prims.Make(PrimitiveType.Cube, lab, new Vector3(12f, -0.26f, 12f), new Vector3(25.8f, 0.5f, 25.8f), Palette.ScreenFrame, "ScreenFrame");
-            Prims.Make(PrimitiveType.Cube, lab, new Vector3(12f, 0f, 12f), new Vector3(24f, 0.02f, 24f), Palette.ScreenIce, "Screen");
-            Shoot(cam, lab, new Vector3(12f, 0, 10.5f), 64f, 64f, 0f, Path.Combine(dir, "labor.png"));
+            Backdrops.Lab(lab, new Rect(-0.9f, -0.9f, 19.8f, 19.8f), 36f);
+            Prims.Make(PrimitiveType.Cube, lab, new Vector3(9f, -0.26f, 9f), new Vector3(19.8f, 0.5f, 19.8f), Palette.ScreenFrame, "ScreenFrame");
+            Prims.Make(PrimitiveType.Cube, lab, new Vector3(9f, 0f, 9f), new Vector3(18f, 0.02f, 18f), Palette.ScreenIce, "Screen");
+            Shoot(cam, lab, new Vector3(9.6f, 0, 7.5f), 45f, 64f, 0f, Path.Combine(dir, "labor.png"));
 
             var hall = Group(world, "Halle");
             Backdrops.Hall(hall, 12, 7);

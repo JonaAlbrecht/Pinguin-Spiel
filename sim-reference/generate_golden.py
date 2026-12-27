@@ -17,10 +17,10 @@ GOLDEN = ROOT / "golden"
 LEVEL_JSON = json.loads((DATA / "Levels/MG1_Huddle_Settlement.json").read_text(encoding="utf-8"))
 
 
-def random_layout(seed: int, lanterns: int, igloos: int, walls: int) -> list[str]:
+def random_layout(width: int, height: int, seed: int, lanterns: int, igloos: int, walls: int) -> list[str]:
     rnd = random.Random(seed)
-    g = [["."] * 24 for _ in range(24)]
-    free = [(x, y) for y in range(24) for x in range(24)]
+    g = [["."] * width for _ in range(height)]
+    free = [(x, y) for y in range(height) for x in range(width)]
     rnd.shuffle(free)
     for sym, n in (("L", lanterns), ("I", igloos), ("W", walls)):
         for _ in range(n):
@@ -34,18 +34,18 @@ def settlement_cases(level, mats):
     yield "kalle", level.kalle_tiles
     yield "empty", level.initial_tiles
     for seed in (1, 2, 3):
-        yield f"random_{seed}", random_layout(seed, 9, 16, 8)
+        yield f"random_{seed}", random_layout(level.width, level.height, seed, 9, 16, 8)
     # Schneewall-Abschirmung: Mauer im Nordwesten vor einem Laternen-Iglu-Block
     g = [list(r) for r in level.hint_tiles]
-    for i in range(6, 14):
-        g[5][i] = "W"
+    for i in range(3, 11):
+        g[2][i] = "W"
     yield "hint_with_walls", ["".join(r) for r in g]
     # Ab hier Fälle aus dem Review zu PR #2: Regeln, die vorher kein Golden File traf.
     yield "melt_two_passes", MELT_TWO_PASSES
     yield "melt_cap_1", MELT_TWO_PASSES, {"maxMeltPasses": 1}
     g = [list(r) for r in level.hint_tiles]
     g[0][0] = "L"
-    g[23][23] = "L"
+    g[-1][-1] = "L"
     yield "over_budget", ["".join(r) for r in g]
     for direction in settlement.WIND_DIRECTIONS:
         yield f"wind_{direction}", SINGLE_WALL, {"windDirection": direction}

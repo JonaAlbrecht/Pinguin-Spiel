@@ -145,7 +145,7 @@ Die Assemblierung meldet optional jeden `Add`-Aufruf über einen Callback – so
 
 | Modul | Kern-API | Größe zur Laufzeit |
 |---|---|---|
-| `Thermal` | `SettlementPairLesson` (Zwei-Felder-Tafel, transient, implizites Euler), `SettlementModel(Level) → (CsrMatrix, b)` inkl. `MeltCascade` (Iglu → Wasser, neu lösen, max. 5 Durchläufe) | 24×24 = 576 Unbekannte (Erweiterung MG01: 32×32) |
+| `Thermal` | `SettlementPairLesson` (Zwei-Felder-Tafel, transient, implizites Euler), `SettlementModel(Level) → (CsrMatrix, b)` inkl. `MeltCascade` (Iglu → Wasser, neu lösen, max. 5 Durchläufe) | 18×18 = 324 Unbekannte (Erweiterung MG01: 32×32) |
 | `Flow` | `LbmD2Q9(nx, ny, tau)`, `SetObstacle(mask)`, `Step(n)`, `DragForce`, `Streamlines()`; optional `ScalarField` für MG2-B (Temperatur) | 160×64 fein / 80×32 grob |
 | `DiscreteEvent` | `Simulator` (Ereignis-Heap), Bausteine `Source, ScheduledSource (Zug), Buffer, Station, Conveyor, Agv, Loss (Möwen), Sink`, `Replications.Run(n, seed)` | ~10⁴ Ereignisse/Schicht |
 | `Optimization` | `HillClimber`, `GeneticAlgorithm`, `ParetoFront` – ebenfalls steppable | — |
