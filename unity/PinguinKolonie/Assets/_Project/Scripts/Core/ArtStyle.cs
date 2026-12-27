@@ -293,6 +293,18 @@ namespace SFE.Game
             public static readonly float LightLeft = 0.62f;
         }
 
+        /// <summary>
+        /// Gefieder (<see cref="Plumage"/>): 0 = glatt, 1 = jede Feder deutlich abgesetzt. Spieltest 27.12.2026: 1 war zu stark,
+        /// die Federn sollen nur angedeutet sein.
+        /// </summary>
+        public static class Feathers
+        {
+            /// <summary>Helligkeitsunterschiede zwischen und in den Federn.</summary>
+            public static readonly float Contrast = 0.30f;
+            /// <summary>Wie plastisch die Federn im Licht wirken.</summary>
+            public static readonly float Relief = 0.35f;
+        }
+
         /// <summary>Rauchfahne (<see cref="SmokeTrail"/>, ADR-35). Maße in Metern und Sekunden.</summary>
         public static class Smoke
         {

@@ -182,6 +182,7 @@ Was ein Modell künstlich wirken lässt, ist selten die fehlende Textur, sondern
 
 - **Gefieder** (`Plumage`): Jede Feder wird einzeln gemalt und ist einfarbig; Farbbild und Struktur stammen aus derselben Rechnung.
   Runde, ausgefranste Spitzen – spitze Bögen sehen nach Fischschuppen aus. Dunkle Federn haben einen hellen Saum, sonst liest man sie nicht.
+  Das Gefieder ist nur **angedeutet** (`ArtStyle.Feathers`): aus Spielentfernung wirkt der Pinguin glatt, erst aus der Nähe sieht man Federn.
 - **Flügel**: breites Paddel mit Schwungfedern am Hinterrand, um `WingTurn` nach vorn gedreht, damit man von vorn die Fläche sieht. Wer
   etwas hält, greift mit dem Flügel danach (`Held`).
 - **Gesicht**: Wangen, Augenhöhlen und Brauenbogen sind Relief (`Relief`), Lider und Brauen je Figur einstellbar (`MoodOf`).

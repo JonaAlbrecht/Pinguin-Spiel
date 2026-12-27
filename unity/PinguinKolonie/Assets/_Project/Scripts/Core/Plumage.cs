@@ -68,7 +68,8 @@ namespace SFE.Game
                     V = rowToV(root - 0.9f),
                 };
             }
-            return default;
+            // Zwischen kurzen Federspitzen bleibt manchmal eine Lücke: dort das Gefieder darunter, sonst entstehen dunkle Punkte.
+            return new Quill { Height = 0.3f, Light = 0.7f, U = u, V = rowToV(row) };
         }
 
         /// <summary>
@@ -78,9 +79,9 @@ namespace SFE.Game
         private static Color Tone(Color c, Quill q)
         {
             float bright = (c.r + c.g + c.b) / 3f;
-            float dark = Mathf.Lerp(0.50f, 0.13f, bright), rim = Mathf.Lerp(0.26f, 0f, bright);
-            c = Palette.Shade(c, dark * (1f - q.Light) + 0.05f * q.Chance);
-            return Color.Lerp(c, Palette.PenguinWhite, rim * q.Fringe + 0.25f * rim * q.Chance);
+            float k = ArtStyle.Feathers.Contrast, dark = Mathf.Lerp(0.50f, 0.13f, bright), rim = Mathf.Lerp(0.26f, 0f, bright);
+            c = Palette.Shade(c, k * (dark * (1f - q.Light) + 0.05f * q.Chance));
+            return Color.Lerp(c, Palette.PenguinWhite, k * rim * (q.Fringe + 0.25f * q.Chance));
         }
 
         private static readonly Dictionary<string, Texture2D> Cache = new Dictionary<string, Texture2D>();
@@ -150,7 +151,7 @@ namespace SFE.Game
             (u, v, q) => colorAt(Mathf.Lerp(v, q.V, 0.75f), -180f + 360f * Mathf.Lerp(u, q.U, 0.75f))));
 
         /// <summary>Struktur dazu (Normal-Map), für alle Pinguine dieselbe.</summary>
-        public static Texture2D BodyNormal() => Cached("bodyNormal", () => Normal("Gefieder_Normal", BodyW, BodyH, 1.7f, BodyQuills()));
+        public static Texture2D BodyNormal() => Cached("bodyNormal", () => Normal("Gefieder_Normal", BodyW, BodyH, 1.7f * ArtStyle.Feathers.Relief, BodyQuills()));
 
         private const int WingColumns = 16;
         private const float WingRows = 22f;
@@ -163,7 +164,7 @@ namespace SFE.Game
             return at > 0.04f && at < 0.53f ? outside : inside;
         }));
 
-        public static Texture2D WingNormal() => Cached("wingNormal", () => Normal("Fluegel_Normal", WingSize, WingSize, 2f, WingQuills()));
+        public static Texture2D WingNormal() => Cached("wingNormal", () => Normal("Fluegel_Normal", WingSize, WingSize, 2f * ArtStyle.Feathers.Relief, WingQuills()));
 
         private static Texture2D Normal(string name, int w, int h, float strength, Quill[] quills)
         {
