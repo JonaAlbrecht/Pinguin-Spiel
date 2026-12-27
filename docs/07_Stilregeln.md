@@ -24,6 +24,8 @@ dass keine Farbe an der Palette vorbeigeht.
    | `siedlung.png` | Scholle im Meer mit Iglu, Laterne, Schneewall, Pfütze und Figuren – stimmen Größen und Farben zueinander? |
    | `spielansicht.png` | dieselbe Szene so groß wie im Hub (50°, 24 m) – was hier verschwindet, lohnt kein Detail |
    | `siedlung_sparsam.png` | die Siedlung in der Stufe „Sparsam“ – muss gleich aussehen, nur ohne Bloom, Umgebungsverdeckung und Laternen-Schatten |
+   | `fabrikteile.png` | alle Bausteine der Fischfabrik aus der Nähe (ADR-33) |
+   | `fahrzeuge.png` | Kalles Schlitten, Pips Zug, Kiste |
    | `kalle_siedlung.png` | Kalles Versuch draußen im Hub: dasselbe Raster, dieselben Bausteine und dieselbe Kamera wie in `HubWorld.PlayKalleAttempt` – stehen Laternen und Iglus einzeln? |
    | `hub.png` | der Hub aus der Spielkamera (50°, 24 m) über dem Huddle-Platz – Figuren, Labor, Gleis wie im Spiel (`HubWorld.BuildScenery`) |
    | `hub_rand.png` | Pip am Nordostrand der begehbaren Fläche, Blick Richtung Gleis – darf keine Kante ins Leere zeigen |
@@ -157,6 +159,24 @@ Regel: **Rundungen sollen auf dem Bildschirm glatt wirken.**
   `Palette.IglooJoint` und ein dunkler Eingang nach Süden (zur Kamera, weg vom Nordwestwind) – die Kuppelfarbe bleibt
   frei für die Zustände in MG1 (kalt, gemütlich, schmilzt). Laterne: gusseiserner Mast und Dach als Drehprofil
   (`Shapes.Revolve`), leuchtender Glaskasten, das Dach kaum breiter als das Glas, damit man das Licht auch von oben sieht.
+
+### Realistische Requisiten (ADR-33)
+
+Was ein Modell künstlich wirken lässt, ist selten die fehlende Textur, sondern die Form. Reihenfolge, in der man nachbessert:
+
+1. **Keine messerscharfe Kante.** Jeder Quader hat eine Fase (`Detail.Bevel` = 1,2 cm) mit flächengewichteten Normalen: Die
+   Fläche bleibt eben, die Kante fängt Licht. Kommt bei `Prims.Make(Cube)` und `MeshParts.Box` von selbst.
+2. **Zeigen, woraus es gebaut ist.** Kiste = Latten und Eckleisten, Wand = Paneele mit Sockel, Boot = Spanten und Decksplanken.
+   Fugen sind Geometrie; dunkel werden sie durch die Umgebungsverdeckung, nicht durch aufgemalte Streifen.
+3. **Nichts schwebt, nichts durchdringt sich.** Tische haben Beine, Geländer Pfosten, Kleidung einen geschlossenen Rand.
+4. **Leicht ungleich.** Blöcke sind 1–2 % verdreht, Schneehaufen haben fünf Formen, Schneehauben sind ungleich hoch. Der Zufall hat einen festen Startwert.
+5. **Material passt zur Sache.** Neu in `ArtStyle.Surfaces`: `Wood` (Maserung längs des Bretts), `Painted` (lackiertes Blech), `Fabric` (Strick);
+   `Metal` ist gebürstet, Gefieder hat eine Federstruktur.
+
+- **Ein Material = ein Mesh:** Teile eines Gegenstands mit `Prims.Part(schlüssel, p => p.Box(…).Rod(…), …)` zusammenbauen
+  (`MeshParts`). So kostet mehr Detail keine zusätzlichen Zeichenaufrufe. Der Schlüssel muss alle Maße enthalten, die die Form ändern.
+- Requisiten für mehrere Szenen stehen in `Props`, die der Fischfabrik in `FishFactoryPieces`.
+- Teile, die das Spiel über ihren Namen sucht, behalten ihn: `Dome`, `Door`, `Lamp`, `Chimney`, `WingL`, `WingR`, `Body`.
 
 ## 5. Proportionen (`ArtStyle.Proportion`)
 

@@ -261,3 +261,22 @@ und Leistung in Unity – Stilprobe und Spieltest stehen aus, alle Stärken sind
 Verworfen: ebene Spiegelung (rendert die Szene zweimal und braucht einen eigenen Shader; aus 50° spiegelt Eis nur wenige Prozent),
 Bewegungsunschärfe über das ganze Bild (Spiel zum Lesen und Klicken aus ruhiger Kamera, kann Übelkeit auslösen), eigene
 Shader für Schnee (ADR-06/27: ohne eigene Shader), Unitys Partikelsystem (nicht in der Paketliste).
+
+## 2026-12-27 – Realistischere Assets
+
+**ADR-33 Erst Form und Material im Code verbessern, keine fremden Scans.** Auftrag von Jona: viele Assets realistischer machen,
+dazu Recherche zu Rendern und Import. Vorher bestanden Requisiten aus scharfkantigen Quadern, Zylindern und Kugeln. Neu: `MeshParts` baut
+aus vielen Teilen ein Mesh je Material, mit gefasten Kanten und flächengewichteten Normalen; `Props` und `FishFactoryPieces`
+bauen Kisten, Schilder, Gleis, Labor, Schlitten, Zug, Kutter, Maschinen, Robo-Robbe und Möwe daraus; Iglu und Schneewall
+bestehen aus einzelnen Blöcken; Pinguine haben gemalte Ohrflecken und Kehle, Federstruktur, Strick und Hüte mit Rand. Neue
+Oberflächen `Wood`, `Painted`, `Fabric`, ohne eigene Shader. Olafs Hut sitzt höher (Pupillen ragten durch die Krempe). Grundflächen und
+gesuchte Teilnamen sind unverändert. Kosten (Probeaufbau, gleiche Szene vorher → nachher): Fischfabrik-Bausteine 64 → 58
+Zeichenaufrufe, 6 560 → 35 498 Dreiecke; zehn Figuren 155 → 139, 72 756 → 80 880; Siedlungsteile 44 → 16, 4 620 → 5 884.
+Polybudget in docs/04 darum angehoben.
+Geprüft: Kompilierung gegen die Unity-DLLs; Meshes und Texturen aus dem echten C#-Code in Blender gerendert. **Nicht geprüft:** Bild, Leistung,
+Startzeit und Build-Varianten in Unity.
+Verworfen: gescannte CC0-Texturen und Modelle jetzt einbauen (widerspricht ADR-16, Lizenzprüfung M-03 offen – als Vorschlag in docs/04
+§6.5); Fell in Schalen (viele Lagen, die bekannte URP-Lösung braucht Geometry-Shader, die WebGL 2 nicht hat); glTF als Standardformat
+(Zusatzpaket ohne Gewinn bei eigenen Modellen); gebackene Trim-Sheets (brauchen ein Backprogramm, Fasen leisten hier dasselbe).
+Quellen: Unity-Handbuch (FBX Importer, WebGL Texture Compression, WebGL Graphics), glTFast-Handbuch, Blender-Handbuch (Weighted Normal, FBX),
+Blender-Fehlerbericht 65478, Lizenzseiten von Poly Haven und ambientCG.
