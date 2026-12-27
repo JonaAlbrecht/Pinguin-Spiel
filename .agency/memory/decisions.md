@@ -326,8 +326,7 @@ dann zu Hause, wenn die Simulation sie schon freigibt. Gedränge sieht man als S
 nur, während gearbeitet wird; Kutter und Zug fahren längs statt seitlich. Nur Anzeige: Simulation und Golden Files unverändert. Verworfen: Wege um
 Hindernisse herum (die Simulation kennt keine Wege, nur Zeiten). **Nicht geprüft:** Eindruck im Zeitraffer.
 
-**ADR-41: Siedlungsbrett 18 × 18 statt 24 × 24
-Jona fand die Siedlung zu klein und hat 18 × 18 entschieden. Das Brett ist 324 statt 576 Felder groß, die Kamera steht näher; ein Feld ist im
+****ADR-41 Siedlungsbrett 18 × 18 statt 24 × 24.** Jona fand die Siedlung zu klein und hat 18 × 18 entschieden. Das Brett ist 324 statt 576 Felder groß, die Kamera steht näher; ein Feld ist im
 Bild rund 43 % größer. Budget, Ziele und Materialwerte bleiben. Weil der Brettrand keine Wärme durchlässt, wird es etwas
 wärmer: Die Iglus der Beispiel-Siedlung liegen bei -6,3 bis -2,1 Grad (vorher -7,8 bis -3,6). In 400 zufälligen, dichten Siedlungen
 schmelzen rund 29 % mehr Iglus, 9 % mehr sind gemütlich. Beispiel (12 von 12 gemütlich), Kalles Versuch (alle schmelzen) und der
