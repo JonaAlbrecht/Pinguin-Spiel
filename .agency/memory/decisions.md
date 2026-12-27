@@ -280,3 +280,18 @@ Verworfen: gescannte CC0-Texturen und Modelle jetzt einbauen (widerspricht ADR-1
 (Zusatzpaket ohne Gewinn bei eigenen Modellen); gebackene Trim-Sheets (brauchen ein Backprogramm, Fasen leisten hier dasselbe).
 Quellen: Unity-Handbuch (FBX Importer, WebGL Texture Compression, WebGL Graphics), glTFast-Handbuch, Blender-Handbuch (Weighted Normal, FBX),
 Blender-Fehlerbericht 65478, Lizenzseiten von Poly Haven und ambientCG.
+
+**ADR-34 Gescannte CC0-Oberflächen, Pinguine mit echtem Gefieder, neue Robo-Robbe.** Rückmeldung von Jona (27.12.2026): Die Robo-Robbe ist
+nicht zu erkennen, den Pinguinen fehlen Gefieder, deutliche Flügel und ausdrucksvollere Gesichter; freie Oberflächen sind erlaubt. Das
+lockert ADR-16 und ersetzt den verworfenen Punkt in ADR-33. Schnee (ambientCG Snow006), Holz (Wood062) und Metall (Poly Haven
+green_metal_rust) liefern Struktur, Helligkeit und Glanz, die Farbe bleibt aus `Palette` (`tools/prepare_surfaces.py`, `ASSET_LICENSES.md`).
+JPG statt PNG und ohne LFS (zusammen rund 2,7 MB). Gefieder und Augen malt `Plumage`, die Robbe steht in `FishFactoryPieces.RoboSeal`.
+Kosten: Figur im Schnitt 8 400 → 9 800 Dreiecke (Frieda 13 232), Figurenaufbau im Probelauf (.NET) rund 0,2 → 0,8 s; Budget in docs/04 angehoben.
+Verworfen: viele der CC0-Oberflächen, die selbst gerechnet statt aufgenommen sind (Snow010A, Metal046A) – kein Gewinn gegenüber den eigenen;
+Fell in Schalen (siehe ADR-33); Federn als einzelne Meshes (Dreiecke). **Offen:** Lizenzprüfung M-03; Bild, Ladezeit und Build in Unity.
+
+**ADR-35 Wolkenschatten und Rauch, weiter keine Bewegungsunschärfe.** Anlass: zweiter Reel von Jona (adilet.fndr, Flugspiel, sechs Techniken:
+Geometrie, Materialbilder, Lichtstreuung, Wolken, Partikel, Bewegungsunschärfe). Die ersten drei hat das Spiel (ADR-27/31/33/34). Neu:
+Wolkenschatten als Lichtmaske der Sonne (die Kamera schaut nach unten und sieht den Himmel kaum), Rauchfahne `SmokeTrail` an Kalles
+Schlitten statt einer pulsierenden Kugel. Verworfen: räumliche Wolken (eigener Shader, teuer in WebGL, kaum im Bild), GPU-Partikel (WebGL 2
+hat keine Compute-Shader), Bewegungsunschärfe (Grund wie in ADR-32). **Nicht geprüft:** Bild und Leistung in Unity.

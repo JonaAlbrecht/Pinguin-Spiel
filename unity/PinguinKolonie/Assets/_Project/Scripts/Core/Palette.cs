@@ -144,6 +144,11 @@ namespace SFE.Game
         public static readonly Color ChickDown = Siemens.DeepBlue40;
         public static readonly Color ChickBelly = Siemens.DeepBlue20;
         public static readonly Color Beak = Siemens.Orange;
+        public static readonly Color EyePupil = Siemens.DeepBlue;
+        public static readonly Color IrisAmber = Siemens.DarkOrange;
+        public static readonly Color IrisGold = Siemens.DarkYellow;
+        public static readonly Color IrisSea = Siemens.Blue;
+        public static readonly Color IrisPetrol = Siemens.Petrol;
         public static readonly Color Ring = Alpha(Siemens.LightSand, 0.5f);
 
         // Erkennungsfarben der Figuren – eine Signalfarbe je Figur, gut unterscheidbar

@@ -83,7 +83,7 @@ namespace SFE.Game
 
             // Kalle wirft den Motor an: Der Schlitten ruckt los – und der Wind drückt ihn gegen die flache Front zurück
             Sfx.Play(Sfx.Sound.Bleep, 0.6f);
-            var smoke = sled.Find("Chimney");
+            SmokeTrail.Create(sled, Props.KalleExhaust, new Vector3(0.45f * ArtStyle.SnowDrift.TundraWind.x, 0, 0));
             float v = 0f;
             for (float t = 0; t < 6.5f; t += Time.deltaTime)
             {
@@ -92,7 +92,6 @@ namespace SFE.Game
                 v = Mathf.Max(0.05f, v + (push - drag) * Time.deltaTime);
                 sled.localPosition += Vector3.left * v * Time.deltaTime;
                 sled.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 30f) * 0.6f);      // rüttelt
-                if (smoke != null) smoke.localScale = new Vector3(0.25f, 0.35f + 0.1f * Mathf.Sin(t * 12f), 0.25f);
                 yield return null;
             }
             sled.localRotation = Quaternion.identity;

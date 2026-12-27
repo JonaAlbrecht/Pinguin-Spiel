@@ -21,6 +21,10 @@ namespace SFE.Game
         LanternHaze,
         /// <summary>Kühle Schatten, warme Lichter.</summary>
         ColorGrade,
+        /// <summary>Wolkenschatten, die über die Landschaft ziehen.</summary>
+        CloudShadows,
+        /// <summary>Rauchfahne an Kalles Schlitten.</summary>
+        Smoke,
     }
 
     /// <summary>
@@ -32,6 +36,7 @@ namespace SFE.Game
     /// </summary>
     public static class RenderLook
     {
+        private static Light _sun;
         private static Material _sky;
         private static Volume _volume;
         private static Bloom _bloom;
@@ -63,6 +68,7 @@ namespace SFE.Game
         /// <summary>Für Spiel und Stilprobe: Kamera, Himmel, Dunst, Nachbearbeitung, Spiegelungen.</summary>
         public static void Apply(Camera cam, Light sun)
         {
+            _sun = sun;
             var sky = Sky;
             if (sky != null)
             {
@@ -131,7 +137,9 @@ namespace SFE.Game
             if (_grade != null) _grade.active = outdoor && IsOn(LookEffect.ColorGrade);
             UpdateHazes(cam, outdoor && IsOn(LookEffect.LanternHaze));
             SnowParticles.TickAll(cam, focus);
+            SmokeTrail.TickAll(cam);
             float t = Time.time;
+            UpdateClouds(outdoor && IsOn(LookEffect.CloudShadows), t);
             for (int i = Flowing.Count - 1; i >= 0; i--)
             {
                 var (m, s) = Flowing[i];
@@ -141,6 +149,19 @@ namespace SFE.Game
                 m.mainTextureOffset = new Vector2(0.8f, 0.6f) * tiles;
                 m.SetTextureOffset("_DetailAlbedoMap", new Vector2(-0.5f, 0.87f) * (tiles * s.DetailTiling * 1.3f));
             }
+        }
+
+        /// <summary>Wolkenschatten nur draußen: Auf den Spielbrettern ist Helligkeit eine Angabe und darf nicht wandern.</summary>
+        private static void UpdateClouds(bool on, float t)
+        {
+            if (_sun == null) return;
+            var want = on ? SurfaceTextures.Clouds() : null;
+            if (_sun.cookie != want) _sun.cookie = want;
+            if (!on) return;
+            var data = _sun.GetUniversalAdditionalLightData();
+            data.lightCookieSize = Vector2.one * ArtStyle.Clouds.TileMeters;
+            var way = ArtStyle.Clouds.Drift * t;
+            data.lightCookieOffset = new Vector2(Mathf.Repeat(way.x, ArtStyle.Clouds.TileMeters), Mathf.Repeat(way.y, ArtStyle.Clouds.TileMeters));
         }
 
         /// <summary>Material mit bewegter Oberfläche (Wasser) – Prims meldet es beim Anlegen.</summary>

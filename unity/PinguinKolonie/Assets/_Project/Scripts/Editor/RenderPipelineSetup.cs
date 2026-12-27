@@ -102,7 +102,7 @@ namespace SFE.Game.EditorTools
             {
                 string path = $"{VariantDir}/Normal_{kind}.asset";
                 if (AssetDatabase.LoadAssetAtPath<Texture2D>(path) == null)
-                    AssetDatabase.CreateAsset(Object.Instantiate(SurfaceTextures.Get(kind)), path);
+                    AssetDatabase.CreateAsset(Object.Instantiate(SurfaceTextures.Procedural(kind)), path);
             }
             foreach (ArtStyle.Surface surface in System.Enum.GetValues(typeof(ArtStyle.Surface)))
             {
@@ -122,7 +122,7 @@ namespace SFE.Game.EditorTools
                 {
                     var tex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{VariantDir}/Normal_{spec.Normal.Value}.asset");
                     if (m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", tex);
-                    if (spec.Shade) m.mainTexture = null; // Helligkeitsbild entsteht zur Laufzeit; es schaltet keinen Shader-Schalter
+                    if (spec.Shade && SurfaceTextures.Scan(spec.Normal.Value, "Shade") == null) m.mainTexture = null; // Helligkeitsbild entsteht zur Laufzeit; es schaltet keinen Shader-Schalter
                     if (spec.DetailTiling > 0f && m.HasProperty("_DetailNormalMap"))
                         m.SetTexture("_DetailNormalMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{VariantDir}/Normal_{spec.Detail ?? spec.Normal.Value}.asset"));
                     // Rauheitskarte: Das echte Bild entsteht zur Laufzeit. Hier zählt nur, dass eines gesetzt ist – sonst

@@ -32,7 +32,7 @@ dass keine Farbe an der Palette vorbeigeht.
    | `hub_west.png` | Pip am Westrand vor Kalles Baustelle – Übergang vom Eis in die verschneite Ebene |
    | `hub_weit.png` | vom Pass zurück auf Hub, Schneeebene und die gestaffelten Berge |
    | `hub_pass.png` | aus Augenhöhe am Bahnsteig das Gleis entlang in den Pass – verschwindet es über dem Sattel in der Ferne, trifft der Himmel nur auf Berge? |
-   | `wirkung_0_ohne.png` … `wirkung_5_….png` | derselbe Blick ohne die Bildwirkungen aus ADR-32, dann kommt je Bild eine dazu – trägt jede etwas bei, stört keine? |
+   | `wirkung_0_ohne.png` … `wirkung_7_….png` | derselbe Blick ohne die Bildwirkungen aus ADR-32 und ADR-35, dann kommt je Bild eine dazu – trägt jede etwas bei, stört keine? |
    | `laterne.png` | Laterne und Iglu nah von der Seite |
    | `laterne_brett.png` | dieselben Bausteine so wie auf dem Spielbrett in der Rechentafel (50°, 6,5 m, Feldabstand 1 m) – Laterne von oben erkennbar? |
    | `oberflaeche.png` | Titel, Knöpfe, Fenster, Sprechernamen, Ampeln, Wärmeskala, Siemens-Primärfarben – beschriftet mit den Namen in `Palette.cs` |
@@ -177,6 +177,24 @@ Was ein Modell künstlich wirken lässt, ist selten die fehlende Textur, sondern
   (`MeshParts`). So kostet mehr Detail keine zusätzlichen Zeichenaufrufe. Der Schlüssel muss alle Maße enthalten, die die Form ändern.
 - Requisiten für mehrere Szenen stehen in `Props`, die der Fischfabrik in `FishFactoryPieces`.
 - Teile, die das Spiel über ihren Namen sucht, behalten ihn: `Dome`, `Door`, `Lamp`, `Chimney`, `WingL`, `WingR`, `Body`.
+
+### Pinguine aus der Nähe (ADR-34)
+
+- **Gefieder** (`Plumage`): Jede Feder wird einzeln gemalt und ist einfarbig; Farbbild und Struktur stammen aus derselben Rechnung.
+  Runde, ausgefranste Spitzen – spitze Bögen sehen nach Fischschuppen aus. Dunkle Federn haben einen hellen Saum, sonst liest man sie nicht.
+- **Flügel**: breites Paddel mit Schwungfedern am Hinterrand, um `WingTurn` nach vorn gedreht, damit man von vorn die Fläche sieht. Wer
+  etwas hält, greift mit dem Flügel danach (`Held`).
+- **Gesicht**: Wangen, Augenhöhlen und Brauenbogen sind Relief (`Relief`), Lider und Brauen je Figur einstellbar (`MoodOf`).
+  Hüte und Schirme sitzen über den Brauen: Die Kamera schaut von oben, eine tiefe Krempe verdeckt die Augen.
+
+### Gescannte Oberflächen (ADR-34)
+
+Schnee, Holz, Metall und Lack nutzen Scans aus `Resources/Surfaces` – nur Struktur, Helligkeit und Glanz, nie die Farbe. Vergleich mit den
+gerechneten Oberflächen: `ArtStyle.Surfaces.Scans = false`. Schnee bleibt hell (dunkle Flecken wirken schmutzig), Maschinen bleiben sauber.
+
+### Wolkenschatten und Rauch (ADR-35)
+
+`ArtStyle.Clouds` und `ArtStyle.Smoke`, Schalter `LookEffect.CloudShadows` und `LookEffect.Smoke`. Wolkenschatten nur in Szenen im Freien.
 
 ## 5. Proportionen (`ArtStyle.Proportion`)
 

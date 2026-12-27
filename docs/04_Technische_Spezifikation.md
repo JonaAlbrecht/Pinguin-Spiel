@@ -275,7 +275,7 @@ Der Build schlägt fehl, wenn eine im Spiel referenzierte Karte kein vollständi
 | Transformationen | Vor Export *Apply All Transforms* (Rotation/Skalierung) |
 | Benennung | `SM_` statisch, `SK_` skinned, `M_` Material, `T_` Textur, `A_` Animation; LODs `_LOD0.._LOD2`; Kollision `_COL` |
 | Materialien | Pro Asset-Familie **1 Material + Palette-Atlas** (256×256 Farbfelder, UVs auf Farbfelder) → wenige Draw Calls, kleiner Download |
-| Polybudget | Spieler/NPC ≤ 9 k Tris, Gebäude ≤ 4 k, Props ≤ 1,5 k, Fahrzeuge ≤ 10 k (ADR-33); sichtbar gesamt ≤ 300 k |
+| Polybudget | Spieler/NPC ≤ 14 k Tris (ADR-34), Gebäude ≤ 4 k, Props ≤ 1,5 k, Fahrzeuge ≤ 10 k (ADR-33); sichtbar gesamt ≤ 300 k |
 | Rig | Einfaches eigenes Pinguin-Rig (~20 Knochen), Unity-Animation-Type **Generic** (nicht Humanoid) |
 | Animationen | `idle, waddle, run, belly_slide, jump, talk, cheer, think, huddle, fall_over` als Actions; Export je Clip `SK_Penguin@waddle.fbx` oder alle Actions in einer Datei |
 | Geometry Nodes | Erlaubt für Variationen; beim Export realisieren (Modifier anwenden) |
@@ -324,8 +324,9 @@ Shell-/Fin-Fell; Gefieder über Normal-Map. DBuffer-Decals fallen weg.
 ### 6.5 Fremd-Assets
 Wo möglich **CC0**-Quellen (z. B. Kenney, Quaternius, Poly Haven) als Basis, im eigenen Stil nachkoloriert. Jede Datei wird in `ASSET_LICENSES.md` mit Quelle, Lizenz und Datum erfasst. Schriften nur mit OFL-Lizenz.
 
-**Vorschlag (offen, J-02/M-03/M-04):** Der nächste Schritt Richtung Foto wären gescannte CC0-Oberflächen (Schnee, Holz, Metall) von
-Poly Haven oder ambientCG – nur Normal- und Rauheitskarten, Farbe weiter aus `Palette`. Das ändert ADR-16 und braucht Jonas Entscheidung.
+**Entschieden (Jona, 27.12.2026, ADR-34):** Gescannte CC0-Oberflächen für Schnee, Holz und Metall sind erlaubt und eingebaut
+(`Resources/Surfaces`). Sie liefern nur Struktur, Helligkeit und Glanz, die Farbe bleibt aus `Palette`. Neue Scans laufen durch
+`tools/prepare_surfaces.py`; die Import-Einstellungen setzt `SurfaceTextureImport`. Die Lizenzprüfung bei Siemens (M-03) steht noch aus.
 
 ---
 

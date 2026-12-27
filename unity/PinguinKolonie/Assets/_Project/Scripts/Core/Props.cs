@@ -198,9 +198,12 @@ namespace SFE.Game
 
         // ---------- Fahrzeuge ----------
 
+        /// <summary>Öffnung des Auspuffs an <see cref="KalleSled"/>; dort beginnt bei laufendem Motor der Rauch.</summary>
+        public static readonly Vector3 KalleExhaust = new Vector3(0.9f, 2.5f, 0);
+
         /// <summary>
-        /// Kalles Schlitten: Bretterkasten auf Kufen, mit flacher Blechfront, Motor mit Kühlrippen und Auspuff, dessen Rauch
-        /// „Chimney“ heißt (PolarExpressOutdoor lässt ihn puffen). Fährt nach −x. Bleibt ein Kasten: Das ist die Geschichte.
+        /// Kalles Schlitten: Bretterkasten auf Kufen, mit flacher Blechfront, Motor mit Kühlrippen und Auspuff
+        /// (<see cref="KalleExhaust"/>). Fährt nach −x. Bleibt ein Kasten: Das ist die Geschichte.
         /// </summary>
         public static Transform KalleSled(Transform parent)
         {
@@ -254,7 +257,6 @@ namespace SFE.Game
                 p.Rod(new Vector3(0.9f, 2.2f, 0), new Vector3(0.9f, 2.44f, 0), 0.07f);
                 p.Rod(new Vector3(0.9f, 2.42f, 0), new Vector3(0.9f, 2.47f, 0), 0.10f);
             }, root, Vector3.zero, Palette.Mg2Motor, "Motor", ArtStyle.Surface.Metal);
-            Prims.Make(PrimitiveType.Sphere, root, new Vector3(0.95f, 2.72f, 0), new Vector3(0.25f, 0.35f, 0.25f), Palette.Mg2Smoke, "Chimney");
             for (int i = 0; i < 3; i++) Window(root, new Vector3(-0.8f + i * 0.8f, 1.2f, -0.655f), 0.48f, 0.44f, Palette.Mg2SledFront);
             SnowCap(root, new Vector3(-0.75f, 1.76f, 0), 1.5f, 1.2f, 0.08f);
             return root;

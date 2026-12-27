@@ -4,8 +4,8 @@ using UnityEngine;
 namespace SFE.Game
 {
     /// <summary>
-    /// Prozedurale Normal-Maps für realistische Oberflächen (ADR-27) – per Code erzeugt wie alles im Spiel, keine
-    /// fremden Texturen. Kachelbar (ganzzahlige Frequenzen, gewickeltes Rauschen), einmal je Art berechnet.
+    /// Strukturbilder (Normal-Maps) für realistische Oberflächen. Schnee, Holz und Metall kommen aus gescannten
+    /// CC0-Bildern (ADR-34, <c>Resources/Surfaces</c>), alles andere entsteht per Code (ADR-27). Kachelbar (ganzzahlige Frequenzen, gewickeltes Rauschen), einmal je Art berechnet.
     /// Gespeichert als RGB mit Alpha 1: URP liest das über „RG oder AG“ auf allen Plattformen richtig.
     /// </summary>
     public static class SurfaceTextures
@@ -18,9 +18,19 @@ namespace SFE.Game
         public static Texture2D Get(Kind kind)
         {
             if (Cache.TryGetValue(kind, out var t) && t != null) return t;
-            t = Build(kind);
+            t = Scan(kind, "Normal") ?? Procedural(kind);
             Cache[kind] = t;
             return t;
+        }
+
+        /// <summary>Gescanntes Bild zu dieser Struktur, sonst null (kein Scan vorhanden oder <c>ArtStyle.Surfaces.Scans</c> aus).</summary>
+        public static Texture2D Scan(Kind kind, string part)
+        {
+            if (!ArtStyle.Surfaces.Scans) return null;
+            string name = kind == Kind.Snow ? "Snow" : kind == Kind.Wood ? "Wood" : kind == Kind.Brushed ? "Metal" : null;
+            if (name == null) return null;
+            var t = Resources.Load<Texture2D>($"Surfaces/{name}_{part}");
+            return t != null ? t : null; // Unitys „fehlt“ in ein echtes null übersetzen, damit ?? funktioniert
         }
 
         private static readonly Dictionary<Kind, Texture2D> Shades = new Dictionary<Kind, Texture2D>();
@@ -32,6 +42,8 @@ namespace SFE.Game
         public static Texture2D Shade(Kind kind)
         {
             if (Shades.TryGetValue(kind, out var t) && t != null) return t;
+            t = Scan(kind, "Shade");
+            if (t != null) return Shades[kind] = t;
             float depth = kind == Kind.Wood ? 0.42f : 0.5f;
             var h = Heights(kind);
             var px = new Color[h.Length];
@@ -121,7 +133,8 @@ namespace SFE.Game
             return 0f;
         }
 
-        private static Texture2D Build(Kind kind)
+        /// <summary>Gerechnete Struktur – auch für die Varianten-Assets, die nur irgendein Bild brauchen.</summary>
+        public static Texture2D Procedural(Kind kind)
         {
             var h = Heights(kind);
             float strength = kind == Kind.Snow ? 6f : 3.5f;
@@ -168,6 +181,28 @@ namespace SFE.Game
             _softDot.SetPixels(px);
             _softDot.Apply(true, true);
             return _softDot;
+        }
+
+        private static Texture2D _clouds;
+
+        /// <summary>Lichtmaske der Sonne: weiß = klarer Himmel, dunkler = Wolke davor (<see cref="ArtStyle.Clouds"/>). Kachelt.</summary>
+        public static Texture2D Clouds()
+        {
+            if (_clouds != null) return _clouds;
+            const int n = 256;
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float u = (x + 0.5f) / n, v = (y + 0.5f) / n;
+                    float h = 0.62f * Tileable(u, v, 3, 12.4f) + 0.26f * Tileable(u, v, 7, 31.7f) + 0.12f * Tileable(u, v, 17, 5.9f);
+                    float cloud = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(ArtStyle.Clouds.Threshold, ArtStyle.Clouds.Threshold + ArtStyle.Clouds.Softness, h));
+                    px[y * n + x] = Palette.Alpha(Color.white * Mathf.Lerp(1f, ArtStyle.Clouds.LightLeft, cloud), 1f);
+                }
+            _clouds = new Texture2D(n, n, TextureFormat.RGBA32, true, true) { name = "Clouds", wrapMode = TextureWrapMode.Repeat };
+            _clouds.SetPixels(px);
+            _clouds.Apply(true, true);
+            return _clouds;
         }
 
         private static float H(float[] h, int x, int y) => h[((y + Size) % Size) * Size + (x + Size) % Size];

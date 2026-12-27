@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SFE.SimCore.Process;
 using UnityEngine;
 
@@ -223,69 +224,162 @@ namespace SFE.Game
             return r.gameObject;
         }
 
+        /// <summary>Oberfläche des Robbenrumpfs: <paramref name="z"/> entlang der Fahrtrichtung, <paramref name="angle"/> = 0 oben, 90 rechts.</summary>
+        private static Vector3 SealHide(float z, float angle, float lift = 0f)
+        {
+            float[] at = { -0.42f, -0.36f, -0.24f, -0.08f, 0.08f, 0.20f, 0.28f, 0.33f };
+            float[] y = { 0.15f, 0.155f, 0.185f, 0.215f, 0.225f, 0.235f, 0.235f, 0.23f };
+            float[] rx = { 0.03f, 0.065f, 0.135f, 0.19f, 0.195f, 0.165f, 0.115f, 0.03f };
+            float[] ry = { 0.03f, 0.055f, 0.11f, 0.155f, 0.165f, 0.155f, 0.12f, 0.03f };
+            int k = 1;
+            while (k < at.Length - 1 && at[k] < z) k++;
+            float t = Mathf.InverseLerp(at[k - 1], at[k], z), a = angle * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Sin(a) * (Mathf.Lerp(rx[k - 1], rx[k], t) + lift), Mathf.Lerp(y[k - 1], y[k], t) + Mathf.Cos(a) * (Mathf.Lerp(ry[k - 1], ry[k], t) + lift), z);
+        }
+
         /// <summary>
-        /// Robo-Robbe: Robbenkörper aus Blech – spindelförmig, mit angehobenem Kopf, Schnauze, Vorder- und Schwanzflossen –
-        /// auf Rädern, Ladefläche auf dem Rücken. Fährt nach +z.
+        /// Robo-Robbe: liegende Robbe mit hoch erhobenem Kopf, Schnauzenpolstern, Tasthaaren, großen dunklen Augen,
+        /// Vorder- und Schwanzflossen; Halsband, Brustlicht, Antenne und Rollen zeigen, dass sie eine Maschine ist.
+        /// Kisten liegen auf der Ladefläche auf dem Rücken. Fährt nach +z.
         /// </summary>
         public static GameObject RoboSeal(Transform parent)
         {
             var r = Root("RoboSeal", parent).transform;
+            var head = new Vector3(0, 0.555f, 0.315f);
+            // Hals: Querschnitte, die sich vom Rücken nach oben aufrichten. t = 0 Brust … 1 Kopfansatz
+            Vector3[] Neck(float t, float grow)
+            {
+                var c = Vector3.Lerp(Vector3.Lerp(new Vector3(0, 0.23f, 0.12f), new Vector3(0, 0.30f, 0.27f), t), Vector3.Lerp(new Vector3(0, 0.30f, 0.27f), new Vector3(0, 0.55f, 0.285f), t), t);
+                var turn = Quaternion.Euler(Mathf.Lerp(-35f, -88f, t), 0, 0);
+                var s = MeshParts.Ellipse(Vector3.zero, Mathf.Lerp(0.165f, 0.092f, t) * grow, Mathf.Lerp(0.14f, 0.092f, t) * grow, 20);
+                for (int i = 0; i < s.Length; i++) s[i] = c + turn * s[i];
+                return s;
+            }
             Prims.Part("sealBody", p =>
             {
-                float[] z = { -0.36f, -0.32f, -0.22f, -0.06f, 0.08f, 0.18f, 0.26f, 0.33f, 0.38f, 0.40f };
-                float[] y = { 0.19f, 0.19f, 0.21f, 0.235f, 0.25f, 0.29f, 0.35f, 0.37f, 0.36f, 0.355f };
-                float[] rx = { 0.02f, 0.05f, 0.12f, 0.175f, 0.17f, 0.135f, 0.115f, 0.10f, 0.055f, 0.01f };
-                var s = new Vector3[z.Length][];
-                for (int i = 0; i < z.Length; i++) s[i] = MeshParts.Ellipse(new Vector3(0, y[i], 0), rx[i], rx[i] * 0.92f, 24, z[i]);
-                p.Loft(s, 70f);
-                // Schwanzflosse: zwei flache Blätter
+                var hull = new List<Vector3[]>();
+                foreach (float z in new[] { -0.42f, -0.40f, -0.36f, -0.30f, -0.24f, -0.16f, -0.08f, 0f, 0.08f, 0.14f, 0.20f, 0.24f, 0.28f, 0.31f, 0.33f })
+                {
+                    var s = new Vector3[20];
+                    for (int i = 0; i < s.Length; i++) s[i] = SealHide(z, 360f * i / s.Length);
+                    hull.Add(s);
+                }
+                p.Loft(hull, 70f);
+                var neck = new List<Vector3[]>();
+                for (int i = 0; i <= 6; i++) neck.Add(Neck(i / 6f, 1f));
+                p.Loft(neck, 70f);
+                // Kopf: runder Schädel, der nach vorn in die Schnauze ausläuft
+                float[] dz = { -0.125f, -0.115f, -0.085f, -0.04f, 0.01f, 0.055f, 0.09f, 0.12f, 0.145f, 0.155f };
+                float[] w = { 0.02f, 0.052f, 0.092f, 0.120f, 0.126f, 0.113f, 0.090f, 0.070f, 0.045f, 0.01f };
+                float[] drop = { 0f, 0f, 0f, 0f, 0f, -0.003f, -0.010f, -0.018f, -0.022f, -0.022f };
+                var skull = new Vector3[dz.Length][];
+                for (int i = 0; i < dz.Length; i++) skull[i] = MeshParts.Ellipse(head + new Vector3(0, drop[i], 0), w[i], w[i] * 0.93f, 20, dz[i]);
+                p.Loft(skull, 70f);
                 for (int side = -1; side <= 1; side += 2)
-                    p.Loft(new[]
-                    {
-                        MeshParts.Ellipse(new Vector3(side * 0.02f, 0.19f, 0), 0.02f, 0.016f, 12, -0.33f),
-                        MeshParts.Ellipse(new Vector3(side * 0.07f, 0.195f, 0), 0.055f, 0.010f, 12, -0.42f),
-                        MeshParts.Ellipse(new Vector3(side * 0.10f, 0.20f, 0), 0.035f, 0.005f, 12, -0.47f),
-                    }, 60f);
+                {
+                    // Vorderflosse: breites Paddel, das seitlich auf dem Boden aufliegt
+                    p.Loft(Fin(new Vector3(side * 0.15f, 0.17f, 0.14f), new Vector3(side * 0.40f, 0.045f, 0.05f), 0.05f, 0.075f, 0.022f, Vector3.forward), 60f);
+                    // Schwanzflosse: zwei aufgestellte Blätter
+                    p.Loft(Fin(new Vector3(side * 0.012f, 0.15f, -0.38f), new Vector3(side * 0.155f, 0.235f, -0.475f), 0.022f, 0.060f, 0.012f, new Vector3(side * 0.4f, 0.75f, 0.2f)), 60f);
+                }
             }, r, Vector3.zero, Palette.Mg3Robot, "Body", Painted);
             Prims.Part("sealBelly", p =>
             {
-                p.Loft(new[]
+                // Heller Latz vom Kinn über die Brust bis zum Bauch
+                p.Grid(8, 9, (u, v) =>
                 {
-                    MeshParts.Ellipse(new Vector3(0, 0.15f, 0), 0.04f, 0.03f, 20, -0.26f), MeshParts.Ellipse(new Vector3(0, 0.155f, 0), 0.14f, 0.09f, 20, -0.12f),
-                    MeshParts.Ellipse(new Vector3(0, 0.165f, 0), 0.145f, 0.10f, 20, 0.08f), MeshParts.Ellipse(new Vector3(0, 0.20f, 0), 0.05f, 0.05f, 20, 0.22f),
-                }, 70f);
+                    float a = Mathf.Lerp(-52f, 52f, u) * Mathf.Deg2Rad;
+                    // Rand sinkt in den Körper, damit der Latz wie eingelassen wirkt
+                    float edge = Mathf.Clamp01(5f * Mathf.Min(u, 1f - u)) * Mathf.Clamp01(7f * v);
+                    var n = Neck(Mathf.Lerp(0.12f, 0.97f, v), Mathf.Lerp(0.96f, 1.03f, edge));
+                    // Unterseite des Halses (Winkel 180) zeigt nach vorn
+                    float at = (Mathf.PI + a) / (2f * Mathf.PI) * n.Length;
+                    int k = Mathf.FloorToInt(at);
+                    return Vector3.Lerp(n[k % n.Length], n[(k + 1) % n.Length], at - k);
+                }, Vector3.forward);
+                p.Grid(12, 12, (u, v) => SealHide(Mathf.Lerp(-0.36f, 0.30f, v), Mathf.Lerp(112f, 248f, u), 0.006f - 0.012f * Mathf.Clamp01(1f - 6f * Mathf.Min(Mathf.Min(u, 1f - u), Mathf.Min(v, 1f - v)))), Vector3.down);
+                for (int side = -1; side <= 1; side += 2)   // Schnauzenpolster
+                    p.Loft(new[]
+                    {
+                        MeshParts.Ellipse(head + new Vector3(side * 0.030f, -0.040f, 0), 0.018f, 0.016f, 12, 0.095f), MeshParts.Ellipse(head + new Vector3(side * 0.033f, -0.040f, 0), 0.040f, 0.034f, 12, 0.115f),
+                        MeshParts.Ellipse(head + new Vector3(side * 0.033f, -0.040f, 0), 0.046f, 0.039f, 12, 0.140f), MeshParts.Ellipse(head + new Vector3(side * 0.031f, -0.040f, 0), 0.036f, 0.031f, 12, 0.163f),
+                        MeshParts.Ellipse(head + new Vector3(side * 0.030f, -0.040f, 0), 0.008f, 0.008f, 12, 0.174f),
+                    }, 70f);
+                p.Ball(head + new Vector3(0, -0.075f, 0.120f), new Vector3(0.050f, 0.036f, 0.060f)); // Kinn
+            }, r, Vector3.zero, Palette.Mg3RobotBelly, "Belly", Painted);
+            // Flecken im Fell und Blechnähte
+            Prims.Part("sealSpots", p =>
+            {
+                float[] z = { -0.29f, -0.20f, -0.13f, -0.03f, 0.05f, 0.12f, 0.20f, -0.24f, 0.00f }, a = { 48f, 78f, 55f, 82f, 62f, 88f, 60f, 100f, 103f }, size = { 0.022f, 0.030f, 0.020f, 0.032f, 0.022f, 0.026f, 0.020f, 0.017f, 0.018f };
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    p.Loft(new[]   // Schnauzenpolster und Vorderflossen
+                    for (int i = 0; i < z.Length; i++)
                     {
-                        MeshParts.Ellipse(new Vector3(side * 0.028f, 0.335f, 0), 0.025f, 0.022f, 12, 0.36f),
-                        MeshParts.Ellipse(new Vector3(side * 0.026f, 0.335f, 0), 0.032f, 0.028f, 12, 0.39f),
-                        MeshParts.Ellipse(new Vector3(side * 0.024f, 0.335f, 0), 0.012f, 0.012f, 12, 0.415f),
-                    }, 70f);
-                    p.Box(new Vector3(side * 0.20f, 0.17f, 0.10f), new Vector3(0.13f, 0.018f, 0.08f), Quaternion.Euler(0, side * 25f, side * -22f));
+                        int k = i;
+                        p.Grid(10, 1, (u, v) => SealHide(z[k] + 1.25f * size[k] * v * Mathf.Cos(2f * Mathf.PI * u), side * (a[k] + size[k] * v * Mathf.Sin(2f * Mathf.PI * u) * 330f), 0.004f),
+                            new Vector3(side, 0.3f, 0));
+                    }
                 }
-            }, r, Vector3.zero, Palette.Mg3RobotBelly, "Belly", Painted);
-            for (int side = -1; side <= 1; side += 2)
-                Prims.SetSurface(Prims.Make(PrimitiveType.Sphere, r, new Vector3(side * 0.062f, 0.405f, 0.35f), Vector3.one * 0.05f, Palette.Mg3RobotEye,
-                    side < 0 ? "EyeL" : "EyeR"), ArtStyle.Surface.Glossy);
+                foreach (float z0 in new[] { -0.30f, 0.17f })
+                    p.Grid(20, 1, (u, v) => SealHide(z0 + 0.007f * v, Mathf.Lerp(-108f, 108f, u), 0.003f), Vector3.up);
+            }, r, Vector3.zero, Palette.Mg3RobotSpot, "Spots", Painted);
+            Prims.Part("sealCollar", p => p.Loft(new[] { Neck(0.66f, 1.00f), Neck(0.67f, 1.09f), Neck(0.75f, 1.09f), Neck(0.76f, 1.00f) }), r, Vector3.zero, Palette.Mg3RobotCollar, "Collar", Painted);
+            Prims.Part("sealEyes", p =>
+            {
+                for (int side = -1; side <= 1; side += 2) p.Ball(SealEye(head, side), Vector3.one * 0.066f);
+                p.Ball(head + new Vector3(0, -0.006f, 0.152f), new Vector3(0.048f, 0.034f, 0.036f)); // Nase
+            }, r, Vector3.zero, Palette.EyePupil, "Eyes", ArtStyle.Surface.Glossy);
+            Prims.Part("sealGlint", p =>
+            {
+                for (int side = -1; side <= 1; side += 2) p.Ball(SealEye(head, side) + new Vector3(side * 0.004f - 0.006f, 0.017f, 0.022f), Vector3.one * 0.016f);
+            }, r, Vector3.zero, Palette.PenguinWhite, "Glint", ArtStyle.Surface.Glossy);
+            Prims.Part("sealLight", p =>
+            {
+                p.Ball(new Vector3(0, 0.325f, 0.358f), new Vector3(0.052f, 0.052f, 0.030f));   // Brustlicht
+                p.Ball(head + new Vector3(0.03f, 0.205f, -0.075f), Vector3.one * 0.030f);        // Antennenkugel
+            }, r, Vector3.zero, Palette.Mg3RobotEye, "Light", ArtStyle.Surface.Glossy);
             Prims.Part("sealDark", p =>
             {
-                p.Rod(new Vector3(0, 0.352f, 0.405f), new Vector3(0, 0.352f, 0.425f), 0.016f);   // Nase
-                for (int i = 0; i < 4; i++)
-                {
-                    float x = i < 2 ? -0.155f : 0.155f, z = i % 2 == 0 ? -0.16f : 0.14f;
-                    p.Rod(new Vector3(x - 0.02f, 0.06f, z), new Vector3(x + 0.02f, 0.06f, z), 0.06f);
-                    p.Box(new Vector3(x * 0.8f, 0.10f, z), new Vector3(0.02f, 0.10f, 0.03f));
-                }
-                // Ladefläche mit niedrigem Rand
-                p.Box(new Vector3(0, 0.415f, -0.08f), new Vector3(0.28f, 0.02f, 0.28f));
+                p.Rod(head + new Vector3(0.03f, 0.09f, -0.06f), head + new Vector3(0.03f, 0.20f, -0.075f), 0.006f);
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    p.Box(new Vector3(side * 0.135f, 0.435f, -0.08f), new Vector3(0.012f, 0.03f, 0.28f), Quaternion.identity, 0.003f);
-                    p.Box(new Vector3(0, 0.435f, -0.08f + side * 0.135f), new Vector3(0.28f, 0.03f, 0.012f), Quaternion.identity, 0.003f);
+                    for (int i = 0; i < 3; i++)   // Tasthaare
+                        p.Rod(head + new Vector3(side * 0.060f, -0.030f - 0.010f * i, 0.145f), head + new Vector3(side * 0.150f, -0.008f - 0.030f * i, 0.130f), 0.0026f, 0.0012f);
+                    for (int i = 0; i < 2; i++)   // Rollen, zum größten Teil unter dem Bauch
+                    {
+                        float z = i == 0 ? -0.18f : 0.17f;
+                        p.Rod(new Vector3(side * 0.085f, 0.045f, z), new Vector3(side * 0.125f, 0.045f, z), 0.045f);
+                        p.Box(new Vector3(side * 0.105f, 0.09f, z), new Vector3(0.055f, 0.06f, 0.05f));
+                    }
+                    p.Box(new Vector3(side * 0.142f, 0.445f, -0.09f), new Vector3(0.014f, 0.034f, 0.30f), Quaternion.identity, 0.004f);
+                    p.Box(new Vector3(0, 0.445f, -0.09f + side * 0.143f), new Vector3(0.27f, 0.034f, 0.014f), Quaternion.identity, 0.004f);
                 }
+                // Ladefläche mit niedrigem Rand auf einem Sattel
+                p.Box(new Vector3(0, 0.425f, -0.09f), new Vector3(0.30f, 0.016f, 0.30f));
+                p.Box(new Vector3(0, 0.385f, -0.09f), new Vector3(0.16f, 0.08f, 0.22f));
             }, r, Vector3.zero, Palette.Mg3RobotWheel, "Tray", Metal);
             return r.gameObject;
+        }
+
+        private static Vector3 SealEye(Vector3 head, int side) => head + new Vector3(side * 0.064f, 0.022f, 0.080f);
+
+        /// <summary>Flosse von <paramref name="root"/> nach <paramref name="tip"/>, in der Mitte am breitesten, vorn abgerundet.</summary>
+        private static List<Vector3[]> Fin(Vector3 root, Vector3 tip, float rootWidth, float width, float thick, Vector3 across)
+        {
+            var dir = (tip - root).normalized;
+            var normal = Vector3.Cross(dir, across).normalized;
+            across = Vector3.Cross(normal, dir);
+            var s = new List<Vector3[]>();
+            for (int i = 0; i <= 7; i++)
+            {
+                float t = i / 7f, round = Mathf.Sqrt(Mathf.Max(0.0004f, 1f - Mathf.Pow(Mathf.Max(0f, t - 0.55f) / 0.45f, 2f)));
+                float w = Mathf.Lerp(rootWidth, width, Mathf.SmoothStep(0f, 1f, 1.6f * t)) * round, h = thick * Mathf.Lerp(1f, 0.4f, t) * round;
+                var c = Vector3.Lerp(root, tip, t) + normal * (0.02f * Mathf.Sin(Mathf.PI * t));
+                var ring = MeshParts.Ellipse(Vector3.zero, w, h, 10);
+                for (int k = 0; k < ring.Length; k++) ring[k] = c + across * ring[k].x + normal * ring[k].y;
+                s.Add(ring);
+            }
+            return s;
         }
 
         /// <summary>Hallenstütze: Rundstütze mit Fußplatte, Manschetten und Kopf.</summary>

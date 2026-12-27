@@ -34,11 +34,13 @@ namespace SFE.Game
         public static readonly Color Mg3Sushi = Siemens.DarkOrange;
         public static readonly Color Mg3SushiLid = Siemens.LightSand;
 
-        // Robo-Robbe: graue Robbe mit leuchtenden Augen
+        // Robo-Robbe: graue, gefleckte Robbe mit Halsband und leuchtendem Brustlicht (RobotEye)
         public static readonly Color Mg3Robot = Siemens.DeepBlue40;
         public static readonly Color Mg3RobotBelly = Siemens.DeepBlue20;
         public static readonly Color Mg3RobotEye = Siemens.BoldBlue;
         public static readonly Color Mg3RobotWheel = Siemens.DeepBlue80;
+        public static readonly Color Mg3RobotSpot = Siemens.DeepBlue60;
+        public static readonly Color Mg3RobotCollar = Siemens.Petrol;
 
         // Kutter, Zug, Möwe
         public static readonly Color Mg3BoatHull = Siemens.DarkOrange;

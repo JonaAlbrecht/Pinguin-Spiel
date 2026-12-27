@@ -77,11 +77,13 @@ namespace SFE.Game
 
         /// <summary>Material mit Farbbild statt Einzelfarbe (Pinguinkörper mit gemalten Farbgrenzen, ADR-27).</summary>
         /// <param name="surface">Oberfläche dazu – Gefieder für Pinguine, Gelände für die Landschaft.</param>
-        public static Material Textured(Texture2D albedo, ArtStyle.Surface surface = ArtStyle.Surface.Feather)
+        /// <param name="normal">Eigene Struktur statt der allgemeinen dieser Oberfläche (Gefieder, das zum Farbbild passt).</param>
+        public static Material Textured(Texture2D albedo, ArtStyle.Surface surface = ArtStyle.Surface.Feather, Texture2D normal = null)
         {
             if (TexturedCache.TryGetValue(albedo, out var m) && m != null) return m;
             m = new Material(LitBase) { color = Color.white, mainTexture = albedo };
             ArtStyle.Surfaces.ApplyTo(m, surface);
+            if (normal != null && m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", normal);
             TexturedCache[albedo] = m;
             return m;
         }

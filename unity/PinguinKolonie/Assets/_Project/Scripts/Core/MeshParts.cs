@@ -126,6 +126,19 @@ namespace SFE.Game
                 new Vector2(len - f, endRadius), new Vector2(len, Mathf.Max(0f, endRadius - f)), new Vector2(len, 0f));
         }
 
+        /// <summary>Kugel oder Ellipsoid mit den Durchmessern <paramref name="size"/>.</summary>
+        public MeshParts Ball(Vector3 center, Vector3 size)
+        {
+            int n = ArtStyle.Detail.SegmentsFor(Mathf.Max(size.x, Mathf.Max(size.y, size.z))), rings = Mathf.Max(4, n / 2);
+            var sections = new List<Vector3[]>();
+            for (int i = 0; i <= rings; i++)
+            {
+                float a = Mathf.PI * i / rings, r = 0.5f * Mathf.Sin(a);
+                sections.Add(Ellipse(center, r * size.x, r * size.y, n, -0.5f * size.z * Mathf.Cos(a)));
+            }
+            return Loft(sections, 70f, false);
+        }
+
         /// <summary>Drehteil: Profil aus (Abstand entlang der Achse, Radius) in Metern.</summary>
         public MeshParts Revolve(Vector3 origin, Vector3 axis, params Vector2[] profile)
         {
@@ -283,6 +296,7 @@ namespace SFE.Game
                 // Struktur entlang der Achse projiziert, auf die die Fläche am meisten zeigt; u läuft möglichst waagerecht.
                 float ax = Mathf.Abs(dir.x), ay = Mathf.Abs(dir.y), az = Mathf.Abs(dir.z);
                 int side = ay >= ax && ay >= az ? 1 : ax >= az ? 0 : 2;
+                int first = _t.Count;
                 for (int k = 0; k < 3; k++)
                 {
                     var p = soup[f * 3 + k];
@@ -301,6 +315,8 @@ namespace SFE.Game
                     }
                     _t.Add(index);
                 }
+                // Winzige Dreiecke können beim Verschmelzen zusammenfallen.
+                if (_t[first] == _t[first + 1] || _t[first + 1] == _t[first + 2] || _t[first] == _t[first + 2]) _t.RemoveRange(first, 3);
             }
             return this;
         }

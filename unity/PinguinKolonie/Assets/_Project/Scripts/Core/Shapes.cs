@@ -146,14 +146,6 @@ namespace SFE.Game
                 new Vector3(0.1f, inner * 0.5f, 0f), new Vector3(-0.1f, inner * 0.5f, 0f),
             }, segments));
 
-        /// <summary>Flosse: hängt vom Ursprung nach −Y (Länge 1), breit in Z (bis 1), dünn in X (bis 1); per Skalierung anpassen.</summary>
-        public static Mesh Flipper(int segments) => Cached("flipper" + segments, () =>
-            Revolve(new[]
-            {
-                new Vector3(-1f, 0f, 0f), new Vector3(-0.9f, 0.17f, 0f), new Vector3(-0.6f, 0.36f, 0f),
-                new Vector3(-0.25f, 0.5f, 0f), new Vector3(-0.06f, 0.42f, 0f), new Vector3(0f, 0f, 0f),
-            }, segments));
-
         /// <summary>Pinguinfuß mit drei Zehen nach +Z: Länge 1, Breite etwa 1, Dicke 1; per Skalierung anpassen.</summary>
         public static Mesh Foot() => Cached("foot", () => Extrude(new[]
         {
@@ -170,7 +162,7 @@ namespace SFE.Game
         /// statt einzelner Dreiecke: Die Farbgrenze verläuft dann in klaren Stufen statt im Sägezahn.
         /// </summary>
         public static Mesh Revolve(IList<Vector3> rings, int segments, float depth = 1f, float a0 = -180f, float a1 = 180f,
-            Func<float, float, int> region = null, int submeshes = 1, float grow = 1f)
+            Func<float, float, int> region = null, int submeshes = 1, float grow = 1f, Func<float, float, float> relief = null)
         {
             float range = a1 - a0;
             int steps = Mathf.Max(1, Mathf.CeilToInt(segments * range / 360f - 0.001f));
@@ -183,6 +175,7 @@ namespace SFE.Game
                 {
                     float a = (a0 + range * j / steps) * Mathf.Deg2Rad;
                     float r = rings[i].y * grow;
+                    if (relief != null && r > 0f) r += relief(rings[i].x, a * Mathf.Rad2Deg);
                     grid[i * cols + j] = new Vector3(Mathf.Sin(a) * r, rings[i].x, rings[i].z + Mathf.Cos(a) * r * depth);
                     uv[i * cols + j] = new Vector2(j / (float)steps, rings[i].x);
                 }
