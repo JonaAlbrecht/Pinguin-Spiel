@@ -62,7 +62,7 @@ namespace SFE.Game
 
             // Sprechblase unten
             _dialogBox = UIKit.Window(Root, "Dialog");
-            UIKit.Place(_dialogBox.rectTransform, 0.11f, 0, 0.89f, 0, 0, 30, 0, -250);
+            UIKit.Place(_dialogBox.rectTransform, 0.09f, 0, 0.91f, 0, 0, 30, 0, -250); // Text so breit wie vor den Porträts: höchstens zwei Zeilen (docs/02)
             _speakerStripe = _dialogBox.transform.Find("Stripe").GetComponent<Image>();
             var btn = _dialogBox.gameObject.AddComponent<Button>();
             btn.onClick.AddListener(() => _advance = true);
