@@ -59,6 +59,19 @@ namespace SFE.Game
             }
         }
 
+        /// <summary>F8: Messanzeige ein- und ausblenden (<see cref="SpeedMeter"/>, nur zum Testen).</summary>
+        public static bool MeterPressed
+        {
+            get
+            {
+#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+                return Keyboard.current != null && Keyboard.current.f8Key.wasPressedThisFrame;
+#else
+                return Input.GetKeyDown(KeyCode.F8);
+#endif
+            }
+        }
+
         /// <summary>
         /// Zoom in Rastschritten, positiv = näher heran: Mausrad, Touchpad (zwei Finger streichen oder spreizen –
         /// Windows meldet beides als Scrollen), Zwei-Finger-Pinch auf Touchscreens, Tasten + und −.

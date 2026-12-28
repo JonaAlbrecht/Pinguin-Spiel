@@ -343,3 +343,10 @@ absichtlich viele am Labor, blieb Pip vorher rund 570-mal hängen, jetzt nie; ei
 (2) `Puffs`: Dampf, Schneewölkchen, Bremsstaub. Nur Anzeige: Simulation und Golden Files unverändert.
 **Verworfen:** Unitys NavMesh (zusätzliches Paket für ein Gebäude), Effekseer und Unitys Partikelsystem (weiteres Paket, größerer Download),
 eigene Engine oder Godot-Erweiterungen (passen nicht zu Unity). Kisten, Schilder und Laternen sind wie bisher keine Hindernisse. **Nicht geprüft:** Bild und Bildrate in Unity.
+
+**ADR-43 Messanzeige und automatisch „Sparsam“.** Anlass: Reel mit zwölf Techniken gegen Ruckeln (miftahul_islam_efaz). Das meiste hat das Spiel schon
+oder es bringt bei kleinen, offenen Szenen wenig; es fehlte das Messen. Neu: F8 zeigt Bildrate, Ruckler und Ladezeiten (`SpeedMeter`),
+und nach 5 Sekunden unter 28 Bildern schaltet das Spiel einmal auf „Sparsam“ und sagt es. Die eigene Wahl im Menü geht vor. 28 statt der 30 aus docs/04,
+weil Browser im Energiesparmodus um 30 schwanken und sonst grundlos umgeschaltet würde (in nachgestellten Bildfolgen gesehen). Die Regel steckt in
+`FrameWatch`, ohne Unity-Abhängigkeit. **Verworfen:** wieder hochschalten, wenn es flüssig läuft (Bild würde hin und her springen), Laternenlicht vorausberechnen
+(erst messen, ob es bremst), Verdecktes weglassen und einfachere Modelle in der Ferne (kaum Nutzen). **Nicht geprüft:** echte Bildraten und die Anzeige in Unity.

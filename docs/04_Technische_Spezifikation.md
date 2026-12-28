@@ -362,6 +362,8 @@ Das ist der Hebel für das Token-Budget: Der Großteil der KI-generierten Arbeit
 
 **Performance-Budgets (WebGL, Office-Laptop mit iGPU):** 60 FPS Ziel / 30 FPS Minimum, < 300 Draw Calls, initialer Download ≤ 50 MB (Brotli), Ladezeit Hub ≤ 15 s.
 
+**Messen im Spiel (ADR-43):** Taste **F8** blendet links die Messanzeige ein – Bilder pro Sekunde, schlechteste Sekunde und längster Ruckler seit dem letzten Ortswechsel, Bildqualität, Dauer des letzten Ortswechsels und des Aufbaus beim Start (ohne Download und Unity-Start). Zeichenaufrufe zeigt der Editor unter „Stats“. Liegt das Spiel 5 Sekunden lang unter 28 Bildern, schaltet es einmal je Sitzung auf „Sparsam“; wer die Bildqualität selbst wählt, behält sie. Nicht gezählt werden Start, Blenden, offene Fenster und der Lauf des Polar-Express (`SpeedMeter.Busy`) – neue Stellen, die absichtlich viel je Bild rechnen, müssen das ebenfalls melden.
+
 ---
 
 ## 9. Hosting, Datenschutz, Lizenzen (offene Punkte aus der Konzeptvorstellung)

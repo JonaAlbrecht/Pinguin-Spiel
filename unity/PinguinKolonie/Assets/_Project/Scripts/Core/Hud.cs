@@ -299,7 +299,7 @@ namespace SFE.Game
                 ("settingSound", (p, y) => SwitchRow(p, y, () => !Settings.Muted, on => Settings.Muted = !on)),
                 ("settingVolume", VolumeRow),
                 ("settingQuality", (p, y) => AtRow(UIKit.Choice(p, new[] { _data.Ui("settingQualityHigh"), _data.Ui("settingQualityLow") }, 150,
-                    () => Settings.HighQuality ? 0 : 1, i => { Settings.HighQuality = i == 0; Sfx.Play(Sfx.Sound.Click); }), y)),
+                    () => Settings.HighQuality ? 0 : 1, i => { Settings.ChooseQuality(i == 0); Sfx.Play(Sfx.Sound.Click); }), y)),
                 ("settingTech", (p, y) => SwitchRow(p, y, () => Settings.TechButtons, on => Settings.TechButtons = on)),
             };
             if (Settings.FullscreenAvailable)
@@ -381,6 +381,9 @@ namespace SFE.Game
             _phaseBar.gameObject.SetActive(activeIndex >= 0);
             for (int i = 0; i < _steps.Count; i++) _steps[i].Show(activeIndex, i);
         }
+
+        /// <summary>Bildschirm wird gerade dunkel, ist dunkel oder wird wieder hell.</summary>
+        public bool Fading => _fade.color.a > 0.001f;
 
         public IEnumerator FadeOut(float seconds = 0.35f) => FadeTo(1f, seconds);
         public IEnumerator FadeIn(float seconds = 0.35f) => FadeTo(0f, seconds);

@@ -18,12 +18,14 @@ namespace SFE.Game
         public CameraRig Rig { get; private set; }
 
         private HubWorld _hub;
+        private SpeedMeter _speed;
         private static readonly Vector3 MinigameOrigin = new Vector3(200f, 0f, 0f);
         /// <summary>MG3 baut seine Halle 60 m südlich des Labors – eigener Ursprung, damit nichts mit MG1/MG2 überlappt.</summary>
         private static readonly Vector3 FactoryOrigin = new Vector3(400f, 0f, 0f);
 
         private void Awake()
         {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
             Application.targetFrameRate = 60;
             Data = GameData.Load();
             Rig = CameraRig.Create();
@@ -34,11 +36,16 @@ namespace SFE.Game
             if (UnityEngine.EventSystems.EventSystem.current == null) InputHelper.CreateEventSystem();
             Hud = new Hud(Data, this);
             _hub = HubWorld.Create(this);
+            _speed = new SpeedMeter(Data, Hud, (float)clock.Elapsed.TotalSeconds);
         }
 
         private void Start() => StartCoroutine(Flow());
 
-        private void Update() => Hud.Tick();
+        private void Update()
+        {
+            Hud.Tick();
+            _speed.Tick();
+        }
 
         private static Light CreateLight()
         {

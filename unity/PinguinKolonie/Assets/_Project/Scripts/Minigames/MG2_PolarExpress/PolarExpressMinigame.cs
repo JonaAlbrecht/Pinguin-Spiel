@@ -436,6 +436,7 @@ namespace SFE.Game
             var sw = new System.Diagnostics.Stopwatch();
             while (!run.IsConverged)
             {
+                SpeedMeter.Busy(); // rechnet mit Absicht so viel je Bild – kein Grund für „Sparsam“
                 float left = Mathf.Max(0.3f, seconds - (Time.realtimeSinceStartup - start));
                 int stepsLeft = run.TotalSteps - run.Iteration;
                 double frames = left * 60.0;

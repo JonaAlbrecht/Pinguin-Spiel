@@ -24,6 +24,8 @@
   "settingQualityLow": "sparsam",
   "settingTech": "Knopf „Blick unter die Haube“",
   "settingFullscreen": "Vollbild",
+  "qualityLowered": "Das Spiel lief etwas zäh. Das Bild ist jetzt sparsamer – ändern kannst du das in den Einstellungen.",
+  "meterText": "Bilder pro Sekunde: {0}\nSchlechteste Sekunde: {1}\nLängster Ruckler: {2} s\nBildqualität: {3}\nLetzter Ortswechsel: {4} s\nAufbau beim Start: {5} s",
 
   "hubControls": "Laufen: W A S D oder Pfeiltasten – oder einfach hinklicken. Ansprechen: E oder Leertaste.",
   "hubTalkPrompt": "E: ansprechen",

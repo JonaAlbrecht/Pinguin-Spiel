@@ -32,6 +32,16 @@ namespace SFE.Game
             set { _highQuality = value; RenderQuality.Reapply(); Changed?.Invoke(); }
         }
 
+        /// <summary>Bildqualität im Menü selbst gewählt – dann schaltet <see cref="SpeedMeter"/> sie nicht mehr um.</summary>
+        public static bool QualityChosen { get; private set; }
+
+        /// <summary>Wahl im Menü; das Spiel selbst setzt <see cref="HighQuality"/> direkt.</summary>
+        public static void ChooseQuality(bool high)
+        {
+            QualityChosen = true;
+            HighQuality = high;
+        }
+
         public static bool TechButtons
         {
             get => _techButtons;
